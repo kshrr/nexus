@@ -17,7 +17,8 @@ import {
   NATIONALITY_OPTIONS,
 } from '@/types';
 import { TARGET_INDUSTRIES } from '@/config/policy';
-import { validateBirthYear, validateFullName } from '@/lib/validation';
+import { validateBirthYear, validateNickname } from '@/lib/validation';
+import { displayName } from '@/lib/format';
 import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
@@ -52,7 +53,8 @@ export function ProfileSetup() {
 
   const [step, setStep] = useState(0);
   const [formError, setFormError] = useState('');
-  const [fullName, setFullName] = useState(profile?.full_name ?? '');
+  // Suggest the first name from sign-up; the student can change it to whatever they like.
+  const [nickname, setNickname] = useState(displayName(profile));
   const [educationLevel, setEducationLevel] = useState(profile?.education_level ?? null);
   const [careerGoal, setCareerGoal] = useState(profile?.career_goal ?? '');
   const [targetIndustry, setTargetIndustry] = useState(profile?.target_industry ?? '');
@@ -65,11 +67,11 @@ export function ProfileSetup() {
   const [grades, setGrades] = useState(/** @type {Record<string, Record<string, string>>} */ ({}));
 
   const stepValid = useMemo(() => {
-    if (step === 0) return !validateFullName(fullName);
+    if (step === 0) return !validateNickname(nickname);
     if (step === 1) return Boolean(educationLevel);
     if (step === 3) return !validateBirthYear(birthYear);
     return true; // the results step and the answers in step 4 are optional
-  }, [step, fullName, educationLevel, birthYear]);
+  }, [step, nickname, educationLevel, birthYear]);
 
   function next() {
     if (!stepValid) return;
@@ -101,7 +103,7 @@ export function ProfileSetup() {
 
   async function saveAndExit() {
     await updateProfile({
-      full_name: fullName.trim(),
+      ...(nickname.trim() ? { nickname: nickname.trim() } : {}),
       education_level: educationLevel,
       career_goal: careerGoal.trim() || null,
       target_industry: targetIndustry.trim() || null,
@@ -118,7 +120,7 @@ export function ProfileSetup() {
   async function finish() {
     setFormError('');
     const { error } = await completeProfileSetup({
-      fullName,
+      nickname,
       educationLevel,
       careerGoal,
       targetIndustry,
@@ -158,11 +160,13 @@ export function ProfileSetup() {
         {step === 0 && (
           <div className="flex flex-col gap-4">
             <Input
-              label="Full name"
-              autoComplete="name"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              error={step === 0 && fullName ? validateFullName(fullName) : null}
+              label="What should we call you?"
+              autoComplete="nickname"
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+              hint="Your first name or a nickname. We’ll use it to greet you."
+              error={step === 0 && nickname ? validateNickname(nickname) : null}
+              maxLength={40}
               required
             />
             <p className="text-body-sm text-ink-500">

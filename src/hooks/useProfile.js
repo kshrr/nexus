@@ -20,9 +20,9 @@ import { useAuth } from '@/context/useAuth';
  *   replaceGrades: (grades: GradeEntry[]) => Promise<{ error: import('@/lib/api').ApiError | null }>,
  * }}
  *
- * @typedef {{ subjectCode: string, examType: string, grade: string }} GradeEntry
+ * @typedef {{ subjectCode: string, examType: string, grade: string, examLabel?: string }} GradeEntry
  * @typedef {{
- *   fullName: string, educationLevel: string,
+ *   fullName?: string, nickname?: string, educationLevel: string,
  *   careerGoal?: string | null, targetIndustry?: string | null, nationality?: string | null,
  *   birthYear?: number | null, householdIncomeBand?: string | null,
  *   grades?: GradeEntry[]
@@ -36,6 +36,7 @@ export function useProfile() {
   const pickWritable = (patch) => {
     const allowed = [
       'full_name',
+      'nickname',
       'education_level',
       'career_goal',
       'target_industry',
@@ -145,6 +146,7 @@ export function useProfile() {
             subject_code: g.subjectCode,
             exam_type: g.examType,
             grade: g.grade,
+            ...(g.examLabel ? { exam_label: g.examLabel } : {}),
           }));
         if (rows.length) {
           const { error: insError } = await supabase.from('academic_results').insert(rows);
@@ -165,6 +167,7 @@ export function useProfile() {
   const completeProfileSetup = useCallback(
     async ({
       fullName,
+      nickname,
       educationLevel,
       careerGoal,
       targetIndustry,
@@ -179,7 +182,9 @@ export function useProfile() {
         const { error } = await supabase
           .from('profiles')
           .update({
-            full_name: fullName.trim(),
+            // The full name from sign-up is kept; it is only written when it is given.
+            ...(fullName?.trim() ? { full_name: fullName.trim() } : {}),
+            ...(nickname?.trim() ? { nickname: nickname.trim() } : {}),
             education_level: educationLevel,
             career_goal: careerGoal?.trim() || null,
             target_industry: targetIndustry?.trim() || null,

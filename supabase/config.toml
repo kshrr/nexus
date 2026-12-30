@@ -10,8 +10,15 @@ major_version = 15
 # Local Auth configuration. Hosted projects require the same settings in the
 # dashboard or a targeted Management API update; `db push` does not apply these.
 [auth]
-site_url = "http://localhost:5174"
-additional_redirect_urls = ["http://localhost:5174/verify", "http://localhost:5173/verify"]
+site_url = "https://nexus-bay-five.vercel.app"
+additional_redirect_urls = [
+  "https://nexus-bay-five.vercel.app/verify",
+  "https://nexus-bay-five.vercel.app/reset-password",
+  "http://localhost:5173/verify",
+  "http://localhost:5173/reset-password",
+  "http://localhost:5174/verify",
+  "http://localhost:5174/reset-password",
+]
 
 [auth.email]
 enable_confirmations = true

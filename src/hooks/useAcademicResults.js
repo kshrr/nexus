@@ -20,6 +20,7 @@ export function useAcademicResults() {
   const { user } = useAuth();
   const [selectedCodes, setSelectedCodes] = useState(/** @type {string[]} */ ([]));
   const [grades, setGrades] = useState(/** @type {Record<string, Record<string, string>>} */ ({}));
+  const [examLabels, setExamLabels] = useState(/** @type {Record<string, string>} */ ({}));
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(/** @type {import('@/lib/api').ApiError | null} */ (null));
 
@@ -32,17 +33,20 @@ export function useAcademicResults() {
     try {
       const { data, error: err } = await supabase
         .from('academic_results')
-        .select('subject_code, exam_type, grade')
+        .select('subject_code, exam_type, exam_label, grade')
         .eq('user_id', user.id);
       if (err) throw err;
       const codes = [];
       const map = {};
+      const labels = {};
       for (const row of data ?? []) {
         if (!codes.includes(row.subject_code)) codes.push(row.subject_code);
         map[row.subject_code] = { ...map[row.subject_code], [row.exam_type]: row.grade };
+        if (row.exam_label) labels[row.exam_type] = row.exam_label;
       }
       setSelectedCodes(codes);
       setGrades(map);
+      setExamLabels(labels);
     } catch (err) {
       setError(normaliseError(err));
     } finally {
@@ -54,7 +58,16 @@ export function useAcademicResults() {
     load();
   }, [load]);
 
-  return { selectedCodes, grades, loading, error, reload: load, setSelectedCodes, setGrades };
+  return {
+    selectedCodes,
+    grades,
+    examLabels,
+    loading,
+    error,
+    reload: load,
+    setSelectedCodes,
+    setGrades,
+  };
 }
 
 export default useAcademicResults;

@@ -82,6 +82,16 @@ export function validateMessage(raw: unknown): MessageValidation {
 // Context assembly (§12.2)
 // ---------------------------------------------------------------------------
 
+/**
+ * What the student asked to be called, kept short; a nickname is free text, so it is
+ * collapsed to one line and capped before it goes anywhere near the prompt.
+ */
+export function nicknameOf(nickname: string | null | undefined): string | null {
+  if (!nickname) return null;
+  const clean = nickname.replace(/\s+/g, ' ').trim().slice(0, 40);
+  return clean || null;
+}
+
 /** First name only — the full name is prohibited (§12.2 PII minimisation). */
 export function firstNameOf(fullName: string | null | undefined): string | null {
   if (!fullName) return null;
@@ -92,6 +102,7 @@ export function firstNameOf(fullName: string | null | undefined): string | null 
 export interface RawContextInput {
   profile?: {
     full_name?: string | null;
+    nickname?: string | null;
     education_level?: string | null;
     career_goal?: string | null;
     target_industry?: string | null;
@@ -128,7 +139,7 @@ export function buildStudentContext(raw: RawContextInput): StudentContext {
   }
 
   return {
-    first_name: firstNameOf(raw.profile?.full_name),
+    first_name: nicknameOf(raw.profile?.nickname) ?? firstNameOf(raw.profile?.full_name),
     education_level: raw.profile?.education_level ?? null,
     career_goal: raw.profile?.career_goal ?? null,
     target_industry: raw.profile?.target_industry ?? null,
@@ -201,12 +212,12 @@ export function renderContextBlock(context: StudentContext): string {
 export function hasAnyContext(context: StudentContext): boolean {
   return Boolean(
     context.first_name ||
-      context.education_level ||
-      context.career_goal ||
-      context.target_industry ||
-      context.holland_code ||
-      context.top_recommendations.length ||
-      context.subject_strengths.length
+    context.education_level ||
+    context.career_goal ||
+    context.target_industry ||
+    context.holland_code ||
+    context.top_recommendations.length ||
+    context.subject_strengths.length
   );
 }
 
@@ -230,6 +241,18 @@ export const LINK_ALLOWLIST = [
   'mqa.gov.my',
   'studymalaysia.com',
 ];
+
+/**
+ * A page of this app, as a plain path. The advisor may link students to these, so a reply
+ * can send them to Scholarships or their recommendations, and nowhere else. Mirrors
+ * APP_PATH in src/lib/chatLinks.js.
+ */
+const APP_PATH =
+  /^\/(?:scholarships|courses|careers|recommendations|dashboard|saved|profile|find-your-path|login|register)(?:\/[A-Za-z0-9._~-]+)*\/?$/;
+
+function isAppPath(url: string): boolean {
+  return APP_PATH.test(url) && !url.includes('..');
+}
 
 function hostAllowed(url: string, allowlist: string[]): boolean {
   try {
@@ -255,7 +278,7 @@ export function filterOutput(text: string, allowlist: string[] = LINK_ALLOWLIST)
   // `[click](javascript:alert(1))` is consumed whole rather than leaving a
   // stray bracket behind.
   let out = text.replace(/\[([^\]]*)\]\(((?:[^()]|\([^()]*\))*)\)/g, (match, label, url) =>
-    hostAllowed(String(url).trim(), allowlist) ? match : label
+    hostAllowed(String(url).trim(), allowlist) || isAppPath(String(url).trim()) ? match : label
   );
 
   // bare URLs

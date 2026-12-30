@@ -65,6 +65,8 @@ export function UniversityExplorer() {
   const [activePin, setActivePin] = useState(null);
   const [mode, setMode] = useState('overview');
   const [open, setOpen] = useState(false);
+  // the prompt on the map goes away for good once the visitor has tried it
+  const [touched, setTouched] = useState(false);
   const [catalogue, setCatalogue] = useState([]);
   const [status, setStatus] = useState('loading');
   const [attempt, setAttempt] = useState(0);
@@ -154,6 +156,7 @@ export function UniversityExplorer() {
   useEffect(() => () => motion.current?.stop(), []);
 
   function choose(name, pinId = null) {
+    setTouched(true);
     setActivePin(pinId);
     setSelected(name);
     setOpen(true);
@@ -196,7 +199,6 @@ export function UniversityExplorer() {
             <p className="st-label">Explore</p>
             <h2 id={`${mapId}-heading`}>A place for your next chapter.</h2>
           </div>
-          <p>Pick a state or a logo to zoom in.</p>
         </div>
         <div className={`st-map-layout${open ? ' is-open' : ''}`}>
           <div
@@ -299,6 +301,12 @@ export function UniversityExplorer() {
                 </button>
               ))}
             </div>
+            {!touched && (
+              <div className="st-map-prompt" aria-hidden="true">
+                <span className="st-map-prompt-dot" />
+                Tap a university logo or state to zoom in
+              </div>
+            )}
             <button type="button" className="st-map-reset" onClick={reset} hidden={!open}>
               Reset view
             </button>

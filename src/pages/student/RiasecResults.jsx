@@ -5,16 +5,19 @@ import { ErrorState, LoadingState } from '@/components/feedback';
 import { RailPageHeader } from '@/components/journey/RailPageHeader';
 import { RiasecPortrait } from '@/components/riasec/RiasecPortrait';
 import { RiasecRadarChart } from '@/components/riasec/RiasecRadarChart';
+import { InfoTip } from '@/components/academic/InfoTip';
 import { DimensionScoreList } from '@/components/riasec/DimensionScoreList';
 import { resultToScores, useInterpretation, useRiasecResult } from '@/hooks/useRiasec';
 import { useAuth } from '@/context/useAuth';
 import { formatDate } from '@/lib/format';
+import { RIASEC_DIMENSIONS } from '@/types';
 
 const DETAIL_SECTIONS = [
   { id: 'traits', label: 'Traits' },
   { id: 'career_fields', label: 'Career fields' },
   { id: 'academic_areas', label: 'Study areas' },
 ];
+const RANKS = ['Strongest', 'Second', 'Third'];
 const points = (value) =>
   String(value ?? '')
     .split(/;\s*|\n+|(?<=[.!?])\s+/u)
@@ -35,9 +38,28 @@ export function RiasecResults() {
       label="INTEREST STATION"
       title="Your interest profile"
       description={
-        result
-          ? `Completed ${formatDate(result.completed_at)} · a guide to what interests you`
-          : 'Discover the activities and work environments that interest you.'
+        result ? (
+          <>
+            Completed {formatDate(result.completed_at)} · a guide to what interests you
+            <InfoTip align="start" wide label="About this interest test">
+              <strong>About this test</strong>
+              <span>
+                It has 36 short statements about activities, such as building something or helping
+                someone. You rated how much you would enjoy each one, from 0 to 4.
+              </span>
+              <span>
+                Each of the six interests has 6 statements, so every interest is scored out of 24.
+              </span>
+              <span>
+                It shows what you enjoy, not what you are good at. There are no right or wrong
+                answers, and it is not a personality or ability test.
+              </span>
+              <span>Interests change as you do, so you can retake it whenever you like.</span>
+            </InfoTip>
+          </>
+        ) : (
+          'Discover the activities and work environments that interest you.'
+        )
       }
       actions={
         result && (
@@ -86,19 +108,71 @@ export function RiasecResults() {
       {heading}
       <section className="rail-profile-ticket" aria-label="Interest score overview">
         <div className="rail-code-stub">
-          <span>YOUR HOLLAND CODE</span>
-          <strong>{result.holland_code}</strong>
-          <small>Your three leading interests</small>
+          <div className="rail-code-intro">
+            <span className="rail-code-label">
+              YOUR HOLLAND CODE
+              <InfoTip align="start" wide label="What a Holland code is">
+                <strong>What is a Holland code?</strong>
+                <span>
+                  Three letters for the kinds of activities you enjoy most, strongest first. Each
+                  letter is one of six interests: Realistic, Investigative, Artistic, Social,
+                  Enterprising and Conventional (RIASEC).
+                </span>
+                <span>
+                  The psychologist John Holland found that people tend to enjoy studies and work
+                  that match their interests. Your code is a starting point for exploring courses
+                  and careers, not a rule about what you must choose.
+                </span>
+                <span>If two interests score the same, they are ordered R, I, A, S, E, C.</span>
+              </InfoTip>
+            </span>
+            <p>Your three strongest interests, strongest first.</p>
+          </div>
+          <strong className="sr-only">{result.holland_code}</strong>
+          <ol className="rail-code-tiles" aria-hidden="true">
+            {result.holland_code.split('').map((letter, index) => (
+              <li key={`${letter}-${index}`}>
+                <small>{RANKS[index]}</small>
+                <b>{letter}</b>
+                <span>{RIASEC_DIMENSIONS[letter]}</span>
+              </li>
+            ))}
+          </ol>
         </div>
         <div className="rail-profile-chart" role="region" aria-label="Your profile map">
-          <h2>Your profile map</h2>
+          <div className="rail-tip-heading">
+            <h2>Your profile map</h2>
+            <InfoTip align="start" wide label="How to read the profile map">
+              <strong>How to read the map</strong>
+              <span>
+                Each corner is one interest. The further the shape reaches towards a corner, the
+                higher you scored there: 0 at the centre and 24 at the edge.
+              </span>
+              <span>
+                A shape that stretches in one or two directions shows a clear leaning. A rounder
+                shape means your interests are spread out.
+              </span>
+            </InfoTip>
+          </div>
           <RiasecRadarChart scores={resultToScores(result)} />
         </div>
         <section className="rail-profile-scores">
-          <h2>Your six scores</h2>
+          <div className="rail-tip-heading">
+            <h2>Your six scores</h2>
+            <InfoTip wide label="How the six scores work">
+              <strong>Your six scores</strong>
+              <span>
+                Every interest is scored out of 24. Your three highest scores make your Holland
+                code.
+              </span>
+              <span>
+                A small gap between two scores means they are close, so the order of those letters
+                could change if you took the test again.
+              </span>
+            </InfoTip>
+          </div>
           <DimensionScoreList scores={resultToScores(result)} />
         </section>
-        
       </section>
       <div className="rail-section-caption">
         <h2>Meet your leading interests</h2>

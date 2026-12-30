@@ -1,0 +1,222 @@
+/* Saved page: plain white heading, navy and orange, rounded cards. */
+.saved-page {
+  --s-ink: #0a2342;
+  --s-text-2: #4b5d76;
+  --s-orange: #f26a21;
+  --s-orange-text: #c2480a;
+  --s-tint: #f3f6fb;
+  --s-line: #dde5f0;
+  font-family: 'Barlow', system-ui, sans-serif;
+  color: var(--s-ink);
+}
+.saved-page :focus-visible {
+  outline: 3px solid var(--s-orange);
+  outline-offset: 3px;
+}
+.saved-header {
+  margin-bottom: 22px;
+}
+.saved-header h1 {
+  margin: 0 0 6px;
+  font-family: 'Barlow', system-ui, sans-serif;
+  font-size: clamp(30px, 3.6vw, 44px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--s-ink);
+}
+.saved-header p {
+  margin: 0;
+  font-size: 18px;
+  color: var(--s-text-2);
+}
+
+/* Tabs as a pill switch */
+.saved-page .rail-section-tabs {
+  display: inline-flex;
+  gap: 6px;
+  max-width: 100%;
+  margin-bottom: 20px;
+  padding: 6px;
+  border: 0;
+  border-radius: 99px;
+  background: var(--s-tint);
+  overflow-x: auto;
+}
+.saved-page .rail-section-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--s-text-2);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+.saved-page .rail-section-tabs button:hover {
+  color: var(--s-ink);
+}
+.saved-page .rail-section-tabs button[aria-selected='true'] {
+  background: var(--s-ink);
+  color: #fff;
+}
+.saved-page .rail-tab-number {
+  display: none;
+}
+.saved-page .rail-section-tabs small {
+  padding: 0 8px;
+  border-radius: 99px;
+  background: rgba(10, 35, 66, 0.1);
+  font-size: 13px;
+  font-weight: 700;
+}
+.saved-page .rail-section-tabs button[aria-selected='true'] small {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.saved-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.saved-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px;
+  border: 1px solid var(--s-line);
+  border-radius: 22px;
+  background: #fff;
+  transition: border-color 200ms ease;
+}
+.saved-row:hover {
+  border-color: #c4d3e8;
+}
+.saved-row-main {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+.saved-row-main h2 {
+  margin: 0;
+  font-family: 'Barlow', system-ui, sans-serif;
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--s-ink);
+  overflow-wrap: anywhere;
+}
+.saved-row-main h2 a:hover {
+  color: var(--s-orange-text);
+}
+.saved-row-main p {
+  margin: 0;
+  font-size: 16px;
+  color: var(--s-text-2);
+}
+.saved-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+.saved-page select {
+  min-height: 42px;
+  border: 1px solid var(--s-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--s-ink);
+  font-size: 16px;
+}
+.saved-page label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--s-text-2);
+}
+.saved-page button[class*='text-rust'],
+.saved-page button[class*='destructive'] {
+  border-radius: 99px;
+}
+.saved-row-actions button {
+  min-height: 42px;
+  padding: 0 18px;
+  border: 1px solid var(--s-line);
+  border-radius: 99px;
+  background: #fff;
+  color: var(--s-ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.saved-row-actions button:hover {
+  border-color: var(--s-orange);
+  color: var(--s-orange-text);
+}
+
+.saved-empty {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 32px;
+  border: 1px solid var(--s-line);
+  border-radius: 24px;
+  background: var(--s-tint);
+}
+.saved-empty h2 {
+  margin: 0;
+  font-family: 'Barlow', system-ui, sans-serif;
+  font-size: 24px;
+  color: var(--s-ink);
+}
+.saved-empty p {
+  margin: 0;
+  font-size: 17px;
+  color: var(--s-text-2);
+}
+.saved-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 46px;
+  margin-top: 6px;
+  padding: 0 22px;
+  border-radius: 99px;
+  background: var(--s-ink);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 180ms ease;
+}
+.saved-button:hover {
+  background: var(--s-orange);
+}
+
+@media (max-width: 640px) {
+  .saved-row {
+    padding: 18px;
+  }
+  .saved-row-actions {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .saved-row,
+  .saved-button,
+  .saved-page .rail-section-tabs button {
+    transition: none;
+  }
+}

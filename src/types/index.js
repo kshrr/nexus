@@ -33,7 +33,7 @@ export const EDUCATION_LEVEL_LABELS = Object.freeze({
   diploma: 'Diploma',
 });
 
-/** @typedef {'form4_final' | 'spm_trial' | 'spm_actual'} ExamType */
+/** @typedef {'form4_mid' | 'form4_final' | 'form5_mid' | 'spm_trial' | 'spm_actual' | string} ExamType */
 /** Optional, self-declared (migration 0036 profiles.nationality). '' = not answered. */
 export const NATIONALITY_OPTIONS = Object.freeze([
   { value: 'malaysian', label: 'Malaysian' },
@@ -55,10 +55,38 @@ export const INCOME_BAND_OPTIONS = Object.freeze([
 export const EXAM_TYPES = /** @type {const} */ (['form4_final', 'spm_trial', 'spm_actual']);
 
 export const EXAM_TYPE_LABELS = Object.freeze({
+  form4_mid: 'Form 4 Mid-year',
   form4_final: 'Form 4 Final',
+  form5_mid: 'Form 5 Mid-year',
   spm_trial: 'SPM Trial',
   spm_actual: 'SPM Actual',
 });
+
+/**
+ * How much each exam counts towards a subject's average: the latest results say the most. The
+ * authoritative copy is the SQL function exam_weight(); a database test checks the two agree.
+ * Any exam not listed here (one the student named) counts 2.
+ */
+export const EXAM_WEIGHTS = Object.freeze({
+  spm_actual: 4,
+  spm_trial: 3,
+  form5_mid: 2,
+  form4_final: 1,
+  form4_mid: 1,
+});
+export const DEFAULT_EXAM_WEIGHT = 2;
+
+/**
+ * Exams a student can pick when adding results, oldest first, with the Malay name students know.
+ * Anything else is a custom exam: key `custom_<name>`, label stored in academic_results.exam_label.
+ */
+export const EXAM_PRESETS = Object.freeze([
+  { value: 'form4_mid', label: 'Form 4 Mid-year', malay: 'Pertengahan tahun Tingkatan 4' },
+  { value: 'form4_final', label: 'Form 4 Final', malay: 'Akhir tahun Tingkatan 4' },
+  { value: 'form5_mid', label: 'Form 5 Mid-year', malay: 'Pertengahan tahun Tingkatan 5' },
+  { value: 'spm_trial', label: 'SPM Trial', malay: 'Percubaan SPM' },
+  { value: 'spm_actual', label: 'SPM Actual', malay: 'Keputusan SPM sebenar' },
+]);
 
 /** @typedef {'A+' | 'A' | 'A-' | 'B+' | 'B' | 'C+' | 'C' | 'D' | 'E' | 'G'} Grade */
 export const GRADES = /** @type {const} */ (['A+', 'A', 'A-', 'B+', 'B', 'C+', 'C', 'D', 'E', 'G']);
@@ -103,6 +131,7 @@ export const RIASEC_DIMENSIONS = Object.freeze({
  * @typedef {Object} Profile
  * @property {string} id
  * @property {string} full_name
+ * @property {string | null} [nickname]
  * @property {string} email
  * @property {Role} role
  * @property {EducationLevel | null} education_level

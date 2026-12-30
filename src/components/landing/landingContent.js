@@ -1,44 +1,6 @@
 // Landing page copy, kept short. Claims must match what the product does
 // (docs/nexus-ai-handoff.md): Nexus is a decision aid, not an application portal.
 
-export const departures = [
-  {
-    id: 'interests',
-    destination: 'Interests',
-    note: '36 questions',
-    tag: 'Start here',
-    to: '/find-your-path/assessment',
-  },
-  {
-    id: 'strengths',
-    destination: 'Academics',
-    note: 'Your SPM results',
-    tag: 'Optional',
-    to: '/find-your-path/academic',
-  },
-  {
-    id: 'courses',
-    destination: 'Courses',
-    note: 'Matched, with reasons',
-    tag: 'For you',
-    to: '/recommendations',
-  },
-  {
-    id: 'careers',
-    destination: 'Careers',
-    note: 'Roadmaps to work',
-    tag: 'Open to all',
-    to: '/careers',
-  },
-  {
-    id: 'scholarships',
-    destination: 'Scholarships',
-    note: 'Checked against you',
-    tag: 'Open to all',
-    to: '/scholarships',
-  },
-];
-
 export const faqs = [
   [
     'Who is Nexus for?',

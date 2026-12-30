@@ -156,3 +156,15 @@ it('matches catalogue courses for careers that have no hand-made links', async (
   expect(result.current.courses.map((c) => c.id)).toEqual(['z', 'x']);
   expect(result.current.scholarships.map((s) => s.id)).toEqual(['s']);
 });
+it('does not fetch again when only the student level changes', async () => {
+  const { result, rerender } = renderHook(({ level }) => useCareer('software-engineer', level), {
+    initialProps: { level: 'spm' },
+  });
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  const reads = f.read.mock.calls.length;
+  rerender({ level: 'diploma' });
+  // The page stays rendered: no loading state and no new requests.
+  expect(result.current.loading).toBe(false);
+  expect(result.current.career.slug).toBe('software-engineer');
+  expect(f.read.mock.calls.length).toBe(reads);
+});

@@ -17,7 +17,7 @@ function Chat() {
       </header>
       <p className="fg-bubble fg-you">Which course fits my results?</p>
       <p className="fg-bubble fg-bot">
-        Three look strong. Want the reasons?
+          Engineering look strong. Want the reasons?
         <span className="fg-typing" aria-hidden="true">
           <i />
           <i />

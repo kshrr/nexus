@@ -52,15 +52,18 @@ beforeEach(() => {
 });
 
 describe('Landing station page', () => {
-  it('opens with the promise, the departure board and the university logos', async () => {
+  it('opens with the promise, a sample summary and the university logos', async () => {
     showLanding();
     expect(
       screen.getByRole('heading', { level: 1, name: /work out what comes after/i })
     ).toBeInTheDocument();
-    const board = screen.getByRole('region', { name: /nexus departures/i });
-    for (const name of ['Interests', 'Academics', 'Courses', 'Careers', 'Scholarships']) {
-      expect(within(board).getByRole('link', { name: new RegExp(name, 'i') })).toBeInTheDocument();
-    }
+    const summary = screen.getByRole('region', { name: /sample nexus summary/i });
+    // the sample is the first page of the portfolio a student downloads
+    expect(within(summary).getByText('Student portfolio')).toBeInTheDocument();
+    expect(within(summary).getByText('My interests (RIASEC)')).toBeInTheDocument();
+    expect(within(summary).getByText('My academic results')).toBeInTheDocument();
+    expect(within(summary).getByText('Courses to look at')).toBeInTheDocument();
+    expect(within(summary).getByText('Ahmad Ali')).toBeInTheDocument();
     const logos = screen.getByRole('region', { name: /universities on nexus/i });
     expect(within(logos).getAllByRole('img', { name: /universiti malaya/i })).toHaveLength(1);
     await explorerHas('Universiti Putra Malaysia');
@@ -87,10 +90,6 @@ describe('Landing station page', () => {
     fireEvent.click(within(how).getByRole('button', { name: /discover your interests/i }));
     expect(within(preview).getByText(/your interest profile/i)).toBeInTheDocument();
     expect(within(preview).getByRole('img', { name: /interest radar chart/i })).toBeInTheDocument();
-    expect(within(how).getByRole('link', { name: /find my interests/i })).toHaveAttribute(
-      'href',
-      '/find-your-path/assessment'
-    );
     await explorerHas('Universiti Putra Malaysia');
   });
 });

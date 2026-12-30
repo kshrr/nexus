@@ -114,13 +114,17 @@ class YtnParser(BaseParser):
                     "entry": entry,
                     "conditions": _conditions(section),
                     "fields": _fields(section),
+                    "lines": _route_lines(section),
                 }
             )
 
         apply = self._apply_link(soup)
+        steps = _steps(soup)
         out = []
         for (programme, stage), routes in groups.items():
-            out.append(self._record(programme, stage, routes, apply))
+            record = self._record(programme, stage, routes, apply)
+            record.detail_sections = _detail_sections(routes, steps)
+            out.append(record)
         return out
 
     # -- record ----------------------------------------------------------
@@ -241,3 +245,60 @@ def _fields(section) -> list[str]:
 
 def _join(items: list[str]) -> str:
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " or " + items[-1]
+
+
+_ENTRY_LABELS = {"spm": "SPM", "stpm": "STPM", "diploma": "Diploma", "foundation": "Foundation"}
+
+
+def _route_lines(section) -> list[str]:
+    """Everything a requirement block says, in order: its numbered conditions, then
+    each field group with its subject lists. Headings become sub-headings (a trailing
+    colon); bare "01" numbers are dropped."""
+    lines: list[str] = []
+    for text in section.select(".et_pb_text_inner"):
+        for el in text.find_all(["h1", "h2", "h3", "h4", "h5", "p", "li"]):
+            if el.find_parent("li") is not None and el.name == "p":
+                continue
+            own = [t.strip() for t in el.get_text("\n").split("\n") if t.strip()]
+            for t in own:
+                if _NUMBER.match(t):
+                    continue
+                lines.append(f"{t}:" if el.name.startswith("h") and not t.endswith(":") else t)
+    # The destination heading is the section title, not a line.
+    return list(dict.fromkeys(lines))
+
+
+def _steps(soup) -> list[str]:
+    """The application steps (apply / interview / results) shown above the requirements."""
+    out = []
+    for h in soup.find_all(["h1", "h2", "h3"]):
+        label = h.get_text(" ", strip=True).lower()
+        if label in ("apply", "interview", "results"):
+            para = h.find_next("p")
+            if para is not None:
+                text = re.sub(r"\s+", " ", para.get_text(" ", strip=True))
+                if text:
+                    out.append(f"{label.capitalize()}: {text}")
+    return list(dict.fromkeys(out))
+
+
+def _detail_sections(routes, steps) -> list[dict]:
+    sections = []
+    if steps:
+        sections.append({"key": "how_to_apply", "title": "How to apply", "items": steps})
+    for route in routes:
+        title = f"{DESTINATIONS[route['dest']].capitalize()} — {_ENTRY_LABELS.get(route['entry'], route['entry'].upper())} entry"
+        items = list(route["lines"])
+        # The block's own destination heading ("OVERSEA UNIVERSITIES:") is the title.
+        if items and items[0].endswith(":") and items[0].upper() == items[0]:
+            items = items[1:]
+        cleaned = []
+        for line in items:
+            value, _ = clean_text(line, "label")
+            if value:
+                cleaned.append(value[:600])
+        if cleaned:
+            sections.append({"key": "eligibility", "title": title[:120], "items": cleaned[:60]})
+        if len(sections) >= 20:
+            break
+    return sections

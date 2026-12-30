@@ -77,6 +77,11 @@ describe('AdminHome — the four operational facts (ui-spec §10.1)', () => {
       expect(within(board).getByRole('heading', { name })).toBeVisible();
     }
     expect(screen.getByRole('navigation', { name: 'Quick access' })).toBeVisible();
+    const quickNav = screen.getByRole('navigation', { name: 'Quick access' });
+    expect(within(quickNav).getByRole('link', { name: /Scholarship discovery/i })).toHaveAttribute(
+      'href',
+      '/admin/scholarship-discovery'
+    );
   });
   it('keeps dashboard refresh and crawler-running protection intact', () => {
     h.running = { id: 'run-1' };

@@ -37,6 +37,37 @@ def test_sunway_college_discovery_keeps_diplomas_and_foundations_and_skips_place
         assert not any(excluded in u for u in urls)
 
 
+def test_sunway_college_december_2026_sitemap_keeps_the_same_programmes():
+    from scraper.parsers.sunway_college import SunwayCollegeCourseAdapter
+
+    def moved(url, kind='html'):
+        document = page(url, kind)
+        if kind != 'xml':
+            return document
+        text = document.html.replace('https://sunwaycollege.edu.my/', 'https://www.sunwaycollege.edu.my/index.php/')
+        return FetchedDocument(text.replace('/sunway-foundation-in-', '/foundation-in-'), url, 'application/xml')
+
+    before = list(SunwayCollegeCourseAdapter().discover(page))
+    after = list(SunwayCollegeCourseAdapter().discover(moved))
+    # Same keys and links, so a sync updates the published courses rather than adding copies.
+    assert after == before and len(after) == 22
+
+
+@pytest.mark.parametrize('raw', [
+    'https://www.sunwaycollege.edu.my/index.php/news-events/diploma-in-music',
+    'https://www.sunwaycollege.edu.my/index.php/programmes/pre-university-foundation/australian-matriculation',
+    'https://www.sunwaycollege.edu.my.evil.test/index.php/programmes/diploma-studies/computing/diploma-in-computer-science',
+    'https://user@www.sunwaycollege.edu.my/programmes/diploma-studies/computing/diploma-in-computer-science',
+    'http://www.sunwaycollege.edu.my/programmes/diploma-studies/computing/diploma-in-computer-science',
+    'https://www.sunwaycollege.edu.my/index.php/programmes/diploma-studies/computing/diploma-in-computer-science?x=1',
+    None,
+])
+def test_sunway_college_still_refuses_unregistered_addresses(raw):
+    from scraper.parsers.sunway_college import SunwayCollegeCourseAdapter
+    with pytest.raises(ValueError):
+        SunwayCollegeCourseAdapter.canonical_url(raw)
+
+
 def test_sunway_college_routes_and_mixed_specific_requirements():
     result = parse(ACCOUNTING, 'diploma')
     record = result.record

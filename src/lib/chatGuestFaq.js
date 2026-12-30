@@ -29,17 +29,17 @@ export const GUEST_FAQ = Object.freeze([
   {
     question: 'How do I find scholarships?',
     answer:
-      'Open Scholarships from the menu. You can browse, search and filter without an account, and each scholarship links to the provider’s official page.\n\nWhen you sign in, each scholarship shows an eligibility checklist against your profile. Each requirement is marked as met, not met, or unknown when Nexus cannot check it from your details. You can also save scholarships and track your application. Always confirm the final requirements with the provider.',
+      'Open [Scholarships](/scholarships) from the menu. You can browse, search and filter without an account, and each scholarship links to the provider’s official page.\n\nWhen you sign in, each scholarship shows an eligibility checklist against your profile. Each requirement is marked as met, not met, or unknown when Nexus cannot check it from your details. You can also save scholarships and track your application. Always confirm the final requirements with the provider.',
   },
   {
     question: 'What can I do without an account?',
     answer:
-      'You can browse Careers, Courses and Scholarships freely, including career pathways and course details.\n\nYou need a free account for the interest assessment, grade analysis, personal recommendations, scholarship eligibility checks, saved items, and asking me your own questions.',
+      'You can browse [Careers](/careers), [Courses](/courses) and [Scholarships](/scholarships) freely, including career pathways and course details.\n\nYou need a free account for the interest assessment, grade analysis, personal recommendations, scholarship eligibility checks, saved items, and asking me your own questions.',
   },
   {
     question: 'How do I create an account?',
     answer:
-      'Choose Create account and enter your name, email and a password. We email you a 6-digit code; enter it on the verification page.\n\nThen a short profile setup asks about you, your education level, your SPM results if you have them, and your goals. Results and goals are optional, and you can change everything later in your profile.',
+      'Choose [Create account](/register) and enter your name, email and a password. We email you a 6-digit code; enter it on the verification page.\n\nThen a short profile setup asks about you, your education level, your SPM results if you have them, and your goals. Results and goals are optional, and you can change everything later in your profile.',
   },
   {
     question: 'What is a Holland Code?',

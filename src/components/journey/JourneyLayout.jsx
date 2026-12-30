@@ -36,6 +36,11 @@ export function JourneyLayout({ children }) {
     reloadAcademics,
   };
 
+  // The overview page draws its own route panel inside its page body.
+  if (pathname === '/find-your-path') {
+    return <JourneyContext.Provider value={journey}>{children}</JourneyContext.Provider>;
+  }
+
   return (
     <JourneyContext.Provider value={journey}>
       <div className="path-layout">
@@ -46,7 +51,7 @@ export function JourneyLayout({ children }) {
   );
 }
 
-function JourneyRoute({ journey }) {
+export function JourneyRoute({ journey }) {
   const { pathname } = useLocation();
   const [expanded, setExpanded] = useState(false);
   const panelId = useId();
@@ -179,11 +184,6 @@ function JourneyRoute({ journey }) {
           <span aria-hidden="true" /> Completed stop{' '}
           <span className="path-legend-current" aria-hidden="true" /> Current stop
         </div>
-        <p className="path-route-note">
-          One connection at a time.
-          <br />
-          Your future is not a fixed destination.
-        </p>
       </div>
     </aside>
   );

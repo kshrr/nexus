@@ -230,126 +230,38 @@ a.path-stop-link:hover {
   color: var(--path-text-2);
 }
 
-/* ───────── Hub ───────── */
+/* ───────── Hub: course-page look (hero band comes from course-catalogue.css) ───────── */
 .path-hub {
-  display: grid;
-  gap: 22px;
+  --path-ink: #0a2342;
+  --path-text-2: #4b5d76;
+  --path-orange: #f26a21;
+  --path-orange-text: #c2480a;
+  --path-orange-soft: #fff0e6;
+  --path-tint: #f3f6fb;
+  --path-line: #dde5f0;
+  --path-green: #2f7a46;
 }
-.path-hero {
-  position: relative;
-  padding: 18px 34px 32px;
-  border-radius: 28px;
-  color: #fff;
-  background:
-    radial-gradient(520px 260px at 100% 0%, rgba(242, 106, 33, 0.34), transparent 70%),
-    radial-gradient(480px 280px at 0% 100%, rgba(120, 170, 255, 0.26), transparent 70%),
-    linear-gradient(135deg, #0a2342 0%, #123a6b 62%, #1a4d8c 100%);
-  overflow: hidden;
-}
-.path-hero::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0.05) 0 1px,
-    transparent 1px 110px
-  );
-  pointer-events: none;
-}
-.path-hero > * {
-  position: relative;
-}
-.path-hero-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 28px;
-  align-items: center;
-}
-.path-hero h1 {
-  margin: 0 0 8px;
-  font-family: 'Barlow', system-ui, sans-serif;
+.path-hub .course-hero h1 {
   font-size: clamp(34px, 4.4vw, 56px);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.035em;
-  color: #fff;
 }
-.path-hero p {
-  margin: 0;
-  max-width: 34ch;
-  font-size: 18px;
-  color: rgba(255, 255, 255, 0.8);
-}
-.path-ticket {
-  --notch: 11px;
-  --cut: 84px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--cut);
-  min-width: 270px;
-  border-radius: 16px;
-  background: rgba(255, 205, 170, 0.94);
-  color: var(--path-ink);
-  -webkit-mask-image:
-    radial-gradient(circle var(--notch) at calc(100% - var(--cut)) 0, transparent 98%, #000),
-    radial-gradient(circle var(--notch) at calc(100% - var(--cut)) 100%, transparent 98%, #000);
-  -webkit-mask-composite: source-in;
-  mask-image:
-    radial-gradient(circle var(--notch) at calc(100% - var(--cut)) 0, transparent 98%, #000),
-    radial-gradient(circle var(--notch) at calc(100% - var(--cut)) 100%, transparent 98%, #000);
-  mask-composite: intersect;
-}
-.path-ticket-main {
-  display: grid;
-  gap: 6px;
-  padding: 16px 20px 18px;
-}
-.path-ticket-main span {
-  font-family: 'Barlow Condensed', 'Barlow', sans-serif;
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.path-ticket-main strong {
-  font-size: 46px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-.path-ticket-main em {
+.path-hub .ticket-main em {
   font-size: 26px;
   font-style: normal;
   font-weight: 600;
   opacity: 0.6;
 }
-.path-ticket-stub {
+.path-hub-body {
   display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 8px;
-  border-left: 2px dashed rgba(10, 35, 66, 0.35);
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  margin-top: 28px;
+  padding-bottom: 72px;
 }
-.path-ticket-stub b {
-  font-family: 'Barlow Condensed', 'Barlow', sans-serif;
-  font-size: 13px;
-  letter-spacing: 0.18em;
-  color: rgba(10, 35, 66, 0.7);
-}
-.path-ticket-stub i {
-  width: 48px;
-  height: 24px;
-  background: repeating-linear-gradient(
-    90deg,
-    #0a2342 0 2px,
-    transparent 2px 4px,
-    #0a2342 4px 5px,
-    transparent 5px 8px,
-    #0a2342 8px 11px,
-    transparent 11px 13px
-  );
-  opacity: 0.8;
+.path-hub-main {
+  display: grid;
+  gap: 22px;
+  min-width: 0;
 }
 .path-data-notice {
   margin: 0;
@@ -440,7 +352,7 @@ rect.path-mini.is-done .path-mini-shape,
   background: var(--path-tint);
   color: var(--path-text-2);
 }
-.path-station-card h2 {
+.path-hub .path-station-card h2 {
   margin: 0;
   font-family: 'Barlow', system-ui, sans-serif;
   font-size: 28px;
@@ -564,7 +476,7 @@ rect.path-mini.is-done .path-mini-shape,
   justify-content: space-between;
   gap: 24px;
 }
-.path-destination-main h2 {
+.path-hub .path-destination-main h2 {
   margin: 0 0 4px;
   font-family: 'Barlow', system-ui, sans-serif;
   font-size: 30px;
@@ -620,6 +532,10 @@ rect.path-mini.is-done .path-mini-shape,
 }
 
 @media (max-width: 1199px) {
+  .path-hub-body {
+    gap: 22px;
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
   .path-layout {
     gap: 22px;
     grid-template-columns: 220px minmax(0, 1fr);
@@ -630,6 +546,12 @@ rect.path-mini.is-done .path-mini-shape,
   }
 }
 @media (max-width: 1023px) {
+  .path-hub-body {
+    display: block;
+  }
+  .path-hub-body > .path-route-panel {
+    margin-bottom: 20px;
+  }
   .path-layout {
     display: block;
   }
@@ -679,17 +601,6 @@ rect.path-mini.is-done .path-mini-shape,
   }
 }
 @media (max-width: 767px) {
-  .path-hero {
-    padding: 14px 22px 26px;
-    border-radius: 22px;
-  }
-  .path-hero-row {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-  .path-ticket {
-    min-width: 0;
-  }
   .path-station-grid {
     grid-template-columns: 1fr;
   }

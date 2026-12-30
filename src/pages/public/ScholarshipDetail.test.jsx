@@ -3,13 +3,20 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { beforeEach, expect, it, vi } from 'vitest';
 import ScholarshipDetail from './ScholarshipDetail';
 
-const data = vi.hoisted(() => ({ authenticated: true, record: null, saveError: null, documents: [] }));
+const data = vi.hoisted(() => ({
+  authenticated: true,
+  record: null,
+  saveError: null,
+  documents: [],
+  sections: [],
+}));
 vi.mock('@/context/useAuth', () => ({ useAuth: () => ({ isAuthenticated: data.authenticated }) }));
 vi.mock('@/hooks/useScholarships', () => ({
   useScholarship: () => ({
     scholarship: data.record,
     criteria: [{ id: 'grade', label: 'Minimum grade B', is_checkable: true }],
     documents: data.documents,
+    sections: data.sections,
     loading: false,
     error: null,
     reload: () => {},
@@ -38,6 +45,7 @@ beforeEach(() => {
   data.authenticated = true;
   data.saveError = null;
   data.documents = [];
+  data.sections = [];
   data.record = {
     id: 'rail-fund',
     name: 'Future Engineers Scholarship',
@@ -61,56 +69,37 @@ const show = () =>
     </MemoryRouter>
   );
 
-it('reveals full information in separate overview, eligibility and applying panels', () => {
+it('shows the overview, the eligibility check and the application details on one page', () => {
   show();
-  expect(screen.getByRole('tabpanel', { name: 'Overview' })).toHaveTextContent(
-    data.record.description
-  );
-  expect(screen.queryByRole('link', { name: /apply on/i })).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('tab', { name: 'Eligibility' }));
-  expect(screen.getByRole('tabpanel', { name: 'Eligibility' })).toHaveTextContent(
-    'Cannot be checked:'
-  );
-  expect(screen.queryByText(data.record.description)).not.toBeVisible();
-  fireEvent.click(screen.getByRole('tab', { name: 'Applying' }));
-  const apply = within(screen.getByRole('tabpanel', { name: 'Applying' })).getByRole('link', {
-    name: /apply on provider.example/i,
-  });
+  expect(
+    screen.getByRole('heading', { name: 'Future Engineers Scholarship', level: 1 })
+  ).toBeInTheDocument();
+  expect(screen.getByText(data.record.description)).toBeVisible();
+  const check = screen.getByRole('complementary', { name: 'Your eligibility' });
+  expect(within(check).getByText('Cannot be checked:')).toBeInTheDocument();
+  expect(within(check).getByText('Minimum grade B')).toBeVisible();
+  const apply = screen.getByRole('link', { name: /apply on provider.example/i });
   expect(apply).toHaveAttribute('href', 'https://provider.example/apply');
   expect(apply).toHaveAttribute('rel', 'noopener noreferrer');
-  expect(
-    within(screen.getByRole('tabpanel', { name: 'Applying' })).getByText('Rolling intake')
-  ).toBeInTheDocument();
+  expect(screen.queryByRole('tab')).not.toBeInTheDocument();
 });
 
-it('supports keyboard tab selection with correctly linked panels', () => {
+it('tells the student the check is a guide, not a decision', () => {
   show();
-  const overview = screen.getByRole('tab', { name: 'Overview' });
-  overview.focus();
-  fireEvent.keyDown(overview, { key: 'ArrowRight' });
-  const eligibility = screen.getByRole('tab', { name: 'Eligibility' });
-  expect(eligibility).toHaveFocus();
-  expect(eligibility).toHaveAttribute('aria-selected', 'true');
-  for (const tab of screen.getAllByRole('tab')) {
-    expect(document.getElementById(tab.getAttribute('aria-controls'))).toHaveAttribute(
-      'aria-labelledby',
-      tab.id
-    );
-  }
+  const check = screen.getByRole('complementary', { name: 'Your eligibility' });
+  expect(within(check).getByText(/guide, not a decision/i)).toBeInTheDocument();
 });
 
-it('keeps closed-round warnings visible regardless of the selected tab', () => {
+it('keeps closed-round warnings visible', () => {
   data.record = { ...data.record, status: 'expired', deadline: '2025-01-01' };
   show();
-  fireEvent.click(screen.getByRole('tab', { name: 'Eligibility' }));
   expect(screen.getByText('This round has closed.')).toBeVisible();
-  expect(screen.getByText('Closed')).toBeVisible();
+  expect(screen.getAllByText('Closed').length).toBeGreaterThan(0);
 });
 
 it('keeps public requirements available without pretending to check an anonymous profile', () => {
   data.authenticated = false;
   show();
-  fireEvent.click(screen.getByRole('tab', { name: 'Eligibility' }));
   expect(screen.getByText('Minimum grade B')).toBeVisible();
   expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
   expect(screen.queryByRole('button', { name: /save/i })).not.toBeInTheDocument();
@@ -125,7 +114,7 @@ it('reports an unsuccessful bookmark action instead of silently ignoring it', as
   );
 });
 
-it('links official requirement PDFs from the eligibility panel, opening in a new tab', () => {
+it('links official requirement PDFs, opening in a new tab', () => {
   data.documents = [
     {
       label: 'Universiti-universiti yang diluluskan (PDF)',
@@ -133,10 +122,8 @@ it('links official requirement PDFs from the eligibility panel, opening in a new
     },
   ];
   show();
-  fireEvent.click(screen.getByRole('tab', { name: 'Eligibility' }));
-  const panel = screen.getByRole('tabpanel', { name: 'Eligibility' });
-  expect(within(panel).getByText('Requirement documents')).toBeInTheDocument();
-  const link = within(panel).getByRole('link', { name: /universiti-universiti yang diluluskan/i });
+  expect(screen.getByText('Requirement documents')).toBeInTheDocument();
+  const link = screen.getByRole('link', { name: /universiti-universiti yang diluluskan/i });
   expect(link).toHaveAttribute('href', data.documents[0].url);
   expect(link).toHaveAttribute('target', '_blank');
   expect(link).toHaveAttribute('rel', 'noopener noreferrer');
@@ -146,6 +133,34 @@ it('links official requirement PDFs from the eligibility panel, opening in a new
 
 it('shows no requirement documents block when there are none', () => {
   show();
-  fireEvent.click(screen.getByRole('tab', { name: 'Eligibility' }));
   expect(screen.queryByText('Requirement documents')).not.toBeInTheDocument();
+});
+
+it('links the official page from the header, opening in a new tab', () => {
+  show();
+  const link = screen.getByRole('link', { name: /official scholarship page/i });
+  expect(link).toHaveAttribute('href', 'https://provider.example/scholarship');
+  expect(link).toHaveAttribute('target', '_blank');
+  expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+});
+
+it('shows every scraped section as its own card, in the provider order', () => {
+  data.sections = [
+    {
+      key: 'eligibility',
+      title: 'Syarat Umum',
+      items: ['Warganegara Malaysia', 'Umur belum mencapai 21 tahun'],
+    },
+    { key: 'eligibility', title: 'Syarat Khusus', items: ['Memperoleh 9A+ dalam SPM'] },
+    { key: 'other', title: 'Bidang Pengajian', items: ['Kejuruteraan', 'Perubatan'] },
+  ];
+  show();
+  const [umum, khusus, bidang] = ['Syarat Umum', 'Syarat Khusus', 'Bidang Pengajian'].map((title) =>
+    screen.getByText(title)
+  );
+  const before = (a, b) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+  expect(before(umum, khusus)).toBe(true);
+  expect(before(khusus, bidang)).toBe(true);
+  expect(screen.getByText('Warganegara Malaysia')).toBeVisible();
+  expect(screen.getByText('Kejuruteraan')).toBeVisible();
 });

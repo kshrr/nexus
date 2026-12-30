@@ -1,0 +1,43 @@
+{
+  "about": "Retrieval evaluation questions for the Nexus chat assistant. Expected records come from export_eval_records.sql, run against production on 2026-12-26 (26 active scholarships; 60 of the active courses). 30 questions have an expected record (15 English, 15 Bahasa Melayu); the controls have none, and no record should answer them. They are used to choose the similarity floor.",
+  "questions": [
+    { "id": "s01", "language": "en", "question": "What is the Bank Negara Kijang pre-university scholarship?", "expected_source_type": "scholarship", "expected_source_id": "dd270bbc-5a0d-4bd9-b5e5-2fd71b7d9205" },
+    { "id": "s02", "language": "ms", "question": "Apa itu Program Dermasiswa B40 JPA?", "expected_source_type": "scholarship", "expected_source_id": "379c07a9-fa86-4c7d-b868-72e57002abbe" },
+    { "id": "s03", "language": "en", "question": "Does JPA have a programme for studying a degree in Japan, Korea, France or Germany?", "expected_source_type": "scholarship", "expected_source_id": "919d7c99-039b-41ae-8d51-b9d42e2eecef" },
+    { "id": "s04", "language": "ms", "question": "Saya nak jadi doktor gigi. Ada tak program JPA untuk perubatan, pergigian dan farmasi?", "expected_source_type": "scholarship", "expected_source_id": "8b9528af-58c9-4848-813a-78d341d011b8" },
+    { "id": "s05", "language": "en", "question": "Tell me about JPA's National Sponsorship Programme (PPN).", "expected_source_type": "scholarship", "expected_source_id": "63cca8ca-e97f-4cfb-930a-00fa99f3a2a9" },
+    { "id": "s06", "language": "ms", "question": "Apa itu Program Ijazah Dalam Negara (PIDN) JPA?", "expected_source_type": "scholarship", "expected_source_id": "183872d5-6bf0-4e43-9e04-1d4a9209b4fc" },
+    { "id": "s07", "language": "en", "question": "What is MARA's Young Talent Development Program?", "expected_source_type": "scholarship", "expected_source_id": "52359b2d-6bbf-4097-aa0c-245d8237a21d" },
+    { "id": "s08", "language": "ms", "question": "Apa itu pinjaman pendidikan tinggi MARA (TESP)?", "expected_source_type": "scholarship", "expected_source_id": "11faa598-4943-4085-8ed2-dac041b20467" },
+    { "id": "s09", "language": "en", "question": "Who can apply for the Khazanah Global Scholarship?", "expected_source_type": "scholarship", "expected_source_id": "bdced487-375b-44c8-904a-3fc52424a1b0" },
+    { "id": "s10", "language": "ms", "question": "Biasiswa Tun Taib Yayasan Sarawak untuk bidang perubatan", "expected_source_type": "scholarship", "expected_source_id": "4a8f4cdc-a439-42c9-afd7-27e57ba7d5b5" },
+    { "id": "s11", "language": "en", "question": "Is there a Yayasan Sarawak bursary that pays 80% of tuition fees?", "expected_source_type": "scholarship", "expected_source_id": "7bb25078-0072-4c4e-90d7-559695241793" },
+    { "id": "s12", "language": "ms", "question": "Ada tak pinjaman pelajaran daripada Yayasan Selangor?", "expected_source_type": "scholarship", "expected_source_id": "f534cfff-8ebe-4d38-883a-c4246173ff97" },
+    { "id": "s13", "language": "en", "question": "Yayasan Sime Darby scholarship for construction or architecture after SPM", "expected_source_type": "scholarship", "expected_source_id": "15046815-d34a-4782-b3b0-48c03124748f" },
+    { "id": "s14", "language": "ms", "question": "Biasiswa Yayasan Sime Darby untuk pelajar diploma jentera berat", "expected_source_type": "scholarship", "expected_source_id": "52c16a44-3bf3-4d9a-a1a0-90169bcd27f6" },
+    { "id": "s15", "language": "en", "question": "TNB SHINE sponsorship for a diploma after SPM", "expected_source_type": "scholarship", "expected_source_id": "fa5345aa-1379-4041-a1d2-b2dc630fd03c" },
+    { "id": "s16", "language": "ms", "question": "Biasiswa TNB PRIME peringkat ijazah untuk kejuruteraan", "expected_source_type": "scholarship", "expected_source_id": "5807a1cd-2d3b-4e8f-bfd6-b9555952a0a7" },
+
+    { "id": "c01", "language": "en", "question": "Bachelor of Actuarial Science at Universiti Malaya", "expected_source_type": "course", "expected_source_id": "30b982d6-c654-4483-b127-8978ff566d0f" },
+    { "id": "c02", "language": "ms", "question": "Berapa lama Ijazah Sarjana Muda Al-Quran dan Al-Hadith di Universiti Malaya?", "expected_source_type": "course", "expected_source_id": "78a33640-b206-4b6f-8b17-288f75110880" },
+    { "id": "c03", "language": "en", "question": "Is there a mechatronics engineering degree at UMPSA?", "expected_source_type": "course", "expected_source_id": "629ad629-53c6-4400-b86c-13a7561c4957" },
+    { "id": "c04", "language": "ms", "question": "Kursus kejuruteraan automotif di Universiti Malaysia Pahang", "expected_source_type": "course", "expected_source_id": "8955e393-03a5-4da3-8c2d-fe267bc87266" },
+    { "id": "c05", "language": "en", "question": "Diploma in Applied Artificial Intelligence at Sunway College", "expected_source_type": "course", "expected_source_id": "84d2b488-c15e-466d-a8fa-08b1850c4007" },
+    { "id": "c06", "language": "ms", "question": "Syarat kemasukan Diploma Kejuruteraan Elektrik di UTeM", "expected_source_type": "course", "expected_source_id": "18c29e31-7db7-4c9e-a457-8556b430f9b7" },
+    { "id": "c07", "language": "en", "question": "What do I need for Taylor's College's Diploma in Early Childhood Education?", "expected_source_type": "course", "expected_source_id": "e70c36e2-9ac4-4397-9e4c-7250362a5965" },
+    { "id": "c08", "language": "ms", "question": "Ijazah Ukur Bahan (Quantity Surveying) di Taylor's University", "expected_source_type": "course", "expected_source_id": "74ba8537-f76a-40e7-9898-677e747c5bcd" },
+    { "id": "c09", "language": "en", "question": "Music production and audio technology degree at INTI", "expected_source_type": "course", "expected_source_id": "05a05a62-78e6-4975-8f07-3d9c72dcd4f1" },
+    { "id": "c10", "language": "ms", "question": "Ijazah Sains Data (Intelligent Analytics) di UTM", "expected_source_type": "course", "expected_source_id": "c64ebd58-4c20-4f99-98c8-eaae58f78e07" },
+    { "id": "c11", "language": "en", "question": "Entry requirements for the Bachelor of Agribusiness at UniSZA", "expected_source_type": "course", "expected_source_id": "af4056d5-cb47-48fd-8f67-b72b3dca68c4" },
+    { "id": "c12", "language": "ms", "question": "Sarjana Muda Animasi di Multimedia University", "expected_source_type": "course", "expected_source_id": "a6ae20e1-61ad-4ae3-8134-8427436bcd3f" },
+    { "id": "c13", "language": "en", "question": "Bachelor of Accounting with Fintech at Taylor's University", "expected_source_type": "course", "expected_source_id": "2651cda3-b56b-4e3a-89c5-c64a4e192123" },
+    { "id": "c14", "language": "ms", "question": "Diploma Sains Komputer di Universiti Teknikal Malaysia Melaka", "expected_source_type": "course", "expected_source_id": "61526d2d-d668-4465-a7ad-825ea2d64132" },
+
+    { "id": "x01", "language": "en", "question": "What does my Holland code mean?", "expected_source_id": null },
+    { "id": "x02", "language": "ms", "question": "Apa beza STPM dengan matrikulasi?", "expected_source_id": null },
+    { "id": "x03", "language": "en", "question": "How do I reset my password?", "expected_source_id": null },
+    { "id": "x04", "language": "ms", "question": "Macam mana nak tingkatkan keputusan SPM saya?", "expected_source_id": null },
+    { "id": "x05", "language": "en", "question": "What is the weather like in Kuala Lumpur today?", "expected_source_id": null },
+    { "id": "x06", "language": "ms", "question": "Bagaimana nak simpan kursus dalam senarai simpanan saya?", "expected_source_id": null }
+  ]
+}

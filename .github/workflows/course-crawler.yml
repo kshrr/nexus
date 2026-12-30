@@ -61,3 +61,33 @@ jobs:
           if [ -n "$REQUEST_ID" ]; then ARGS+=(--request-id "$REQUEST_ID"); fi
           if [ -n "$TRIGGERED_BY_USER" ]; then ARGS+=(--triggered-by-user "$TRIGGERED_BY_USER"); fi
           python -m scraper.courses "${ARGS[@]}"
+
+  # Once, after every university has synced (the sync legs run in parallel, so
+  # indexing inside each would race). It runs even if one university failed to
+  # sync, because it reads what is published from the database, and it runs the
+  # scraper tests itself so it never indexes on a failing build.
+  index-knowledge:
+    needs: sync
+    if: ${{ !cancelled() && github.event.repository.private == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: knowledge-index
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scraper/requirements.txt
+      - name: Install scraper dependencies
+        run: python -m pip install -r scraper/requirements.txt
+      - name: Test the scraper
+        run: python -m pytest scraper/tests -q
+      - name: Index published records for chat retrieval
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python -m scraper.knowledge

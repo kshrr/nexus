@@ -69,7 +69,9 @@ it('provides the journey map and marks the assessment destination after navigati
   const map = screen.getByRole('navigation', { name: 'Find your path route' });
   fireEvent.click(within(map).getByRole('link', { name: /RIASEC test/i }));
   expect(screen.getByRole('heading', { name: 'Assessment content' })).toBeInTheDocument();
-  expect(within(map).getByRole('link', { name: /RIASEC test/i })).toHaveAttribute(
+  // The overview draws its own panel; the shared one takes over on the next stop.
+  const nextMap = screen.getByRole('navigation', { name: 'Find your path route' });
+  expect(within(nextMap).getByRole('link', { name: /RIASEC test/i })).toHaveAttribute(
     'aria-current',
     'page'
   );

@@ -63,6 +63,20 @@ describe('useProfile.updateProfile — authorization / ownership at the client l
 });
 
 describe('useProfile.completeProfileSetup', () => {
+  it('saves the nickname and leaves the full name from sign-up alone', async () => {
+    const { result } = renderHook(() => useProfile());
+    await act(async () => {
+      await result.current.completeProfileSetup({
+        nickname: '  Aisha ',
+        educationLevel: 'spm',
+      });
+    });
+    const payload = h.update.mock.calls.at(-1)[0];
+    expect(payload.nickname).toBe('Aisha');
+    expect(payload).not.toHaveProperty('full_name');
+    expect(payload.profile_completed).toBe(true);
+  });
+
   it('sets profile_completed and persists the profile fields', async () => {
     const { result } = renderHook(() => useProfile());
     await act(async () => {

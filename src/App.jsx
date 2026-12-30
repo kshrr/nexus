@@ -2,6 +2,7 @@ import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from '@/context/AuthContext';
 import { ErrorBoundary } from '@/components/feedback';
 import { AppRoutes } from '@/routes';
+import { ScrollToTop } from '@/components/routing/ScrollToTop';
 
 /**
  * Application root: error boundary → router → auth context → route tree.
@@ -12,6 +13,7 @@ export function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
+        <ScrollToTop />
         <AuthProvider>
           <AppRoutes />
         </AuthProvider>

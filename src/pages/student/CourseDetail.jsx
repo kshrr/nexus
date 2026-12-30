@@ -6,6 +6,8 @@ import { useBreadcrumbLabel } from '@/components/layout/breadcrumbContext';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { logoFor } from '@/components/landing/universityLogos';
 import { CourseRequirementTabs } from '@/components/course/CourseRequirementTabs';
+import { SaveButton } from '@/components/saved/SaveButton';
+import { useSavedItems } from '@/hooks/useSavedItems';
 import { supabase } from '@/lib/supabase';
 import { normaliseError } from '@/lib/api';
 import {
@@ -15,11 +17,21 @@ import {
   PATHWAY_LABELS,
   TYPE_LABELS,
 } from '@/lib/courseCatalogue';
+import { SUBJECT_ALIASES } from '@/lib/spmSlip';
 import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
 import '@fontsource/barlow/700.css';
 import '@/styles/course-catalogue.css';
+
+/** "ADD_MATH" → "Additional Mathematics"; unknown codes are shown as recorded. */
+function subjectName(code) {
+  const names = SUBJECT_ALIASES[code];
+  const english = names?.[names.length - 1];
+  return english
+    ? english.toLowerCase().replace(/(^|[\s(-])([a-z])/g, (_, gap, c) => gap + c.toUpperCase())
+    : code;
+}
 
 export function CourseDetail() {
   const { id } = useParams();
@@ -28,6 +40,7 @@ export function CourseDetail() {
   const [course, setCourse] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const saved = useSavedItems('course');
   useBreadcrumbLabel(course?.name);
   const load = useCallback(async () => {
     const version = ++request.current;
@@ -78,7 +91,11 @@ export function CourseDetail() {
       ? location.state.from
       : '/courses';
   const prospects = Array.isArray(course.career_prospects)
-    ? course.career_prospects.filter((value) => typeof value === 'string')
+    ? course.career_prospects
+        .filter((value) => typeof value === 'string')
+        // Drop lead-in lines ("Graduates … work as:") and list markers ("a) ", "1. ").
+        .map((value) => value.replace(/^\s*(?:[a-z0-9]{1,2}[.)]|[•●·*-])\s+/i, '').trim())
+        .filter((value) => value && !value.endsWith(':'))
     : [];
   return (
     <div className="course-design course-detail-page">
@@ -107,17 +124,33 @@ export function CourseDetail() {
             </span>
             <span>{PATHWAY_LABELS[course.pathway_type] ?? 'University programme'}</span>
           </div>
-          {sourceUrl && (
-            <a
-              className="course-primary-button"
-              href={sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Visit university website <Icon name="arrowUpRight" className="h-4 w-4" />
-              <span className="sr-only"> (opens in a new tab)</span>
-            </a>
-          )}
+          <div className="course-detail-source">
+            <div className="course-detail-actions">
+              {sourceUrl && (
+                <a
+                  className="course-primary-button"
+                  href={sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Official programme page <Icon name="arrowUpRight" className="h-4 w-4" />
+                  <span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              )}
+              <SaveButton type="course" id={course.id} saved={saved} noun="course" />
+            </div>
+            {sourceUrl && (
+              <p>
+                {course.source_academic_session && <>Session {course.source_academic_session} · </>}
+                Last checked{' '}
+                {course.last_checked_at
+                  ? new Date(course.last_checked_at).toLocaleDateString('en-MY', {
+                      dateStyle: 'medium',
+                    })
+                  : 'date not recorded'}
+              </p>
+            )}
+          </div>
         </header>
         <div className="course-detail-grid">
           <Card
@@ -130,9 +163,9 @@ export function CourseDetail() {
                 {course.programme_overview}
               </p>
             )}
-            <dl className="space-y-3 text-body-sm">
+            <dl className="text-body-sm">
               <div>
-                <dt className="text-ink-500">Pathway type</dt>
+                <dt className="text-ink-500">Level</dt>
                 <dd className="mt-1 capitalize text-ink-900">
                   {PATHWAY_LABELS[course.pathway_type] ?? 'Not recorded'}
                 </dd>
@@ -175,72 +208,38 @@ export function CourseDetail() {
             />
             {Array.isArray(course.required_subject_codes) &&
               course.required_subject_codes.length > 0 && (
-                <div className="mt-5">
-                  <h3 className="mb-3">Recorded subject codes</h3>
-                  <div className="flex flex-wrap gap-2">
+                <div className="course-req-subjects">
+                  <h3>SPM subjects this course looks at</h3>
+                  <ul className="course-req-chips">
                     {course.required_subject_codes.map((code) => (
-                      <Badge key={code} className="course-field-tag">
-                        {code}
-                      </Badge>
+                      <li key={code} className="course-req-chip is-subject">
+                        {subjectName(code)}
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 </div>
               )}
             <p className="mt-4 text-caption text-ink-500">
-              Requirements may change. Confirm the latest entry criteria with the institution before
-              applying.
+              Requirements may change. Confirm the latest entry criteria on the official programme
+              page before applying.
             </p>
           </Card>
           {prospects.length > 0 && (
             <Card
               variant="titled"
-              title="Published career prospects"
-              className="course-information-card"
+              title="Career prospects"
+              className="course-information-card course-prospects-card"
             >
-              <ul className="grid gap-2 text-body-sm text-ink-700 sm:grid-cols-2">
+              <ul className="course-req-chips">
                 {prospects.map((prospect, index) => (
-                  <li key={index}>{prospect}</li>
+                  <li key={index} className="course-req-chip is-credits">
+                    {prospect}
+                  </li>
                 ))}
               </ul>
               <p className="mt-4 text-caption text-ink-500">
                 Examples listed by the university; your career direction depends on your choices and
                 further experience.
-              </p>
-            </Card>
-          )}
-          {sourceUrl && (
-            <Card
-              variant="titled"
-              title="Official programme information"
-              className="course-information-card course-source-card"
-            >
-              {course.source_academic_session && (
-                <p className="mb-3 text-body-sm text-ink-700">
-                  Published academic session: {course.source_academic_session}
-                </p>
-              )}
-              <a
-                href={sourceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="course-primary-button"
-              >
-                Official programme page
-                <Icon name="arrowUpRight" className="h-4 w-4" />
-                <span className="sr-only"> (opens in a new tab)</span>
-              </a>
-              <p className="mt-3 text-caption text-ink-500">
-                Last source check:{' '}
-                {course.last_checked_at
-                  ? new Date(course.last_checked_at).toLocaleString('en-MY', {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                    })
-                  : 'Not recorded'}
-              </p>
-              <p className="mt-2 text-body-sm leading-relaxed text-ink-700">
-                Review the university page for the current intake, application route and admission
-                information.
               </p>
             </Card>
           )}

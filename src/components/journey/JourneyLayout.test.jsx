@@ -130,11 +130,18 @@ it('updates the academic map stop immediately after saving grades on the same pa
       'Not started'
     )
   );
-  fireEvent.click(await screen.findByRole('button', { name: 'Save results' }));
-  await waitFor(() =>
-    expect(within(map).getByRole('link', { name: /Academic analysis/i })).toHaveTextContent(
-      'Completed'
-    )
+  // The grade editor is behind a button once there are grades. Grades save on their own a moment
+  // after an edit; there is no Save button.
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit my grades' }));
+  fireEvent.change(await screen.findByRole('combobox', { name: 'Mathematics — Form 4 Final' }), {
+    target: { value: 'B' },
+  });
+  await waitFor(
+    () =>
+      expect(within(map).getByRole('link', { name: /Academic analysis/i })).toHaveTextContent(
+        'Completed'
+      ),
+    { timeout: 5000 }
   );
   expect(within(map).getByRole('link', { name: /Academic analysis/i })).toHaveAttribute(
     'aria-current',
@@ -166,15 +173,20 @@ it('removes academic completion after saving an empty grade draft', async () => 
       'Completed'
     )
   );
-  fireEvent.click(await screen.findByRole('button', { name: 'Save results' }));
-  await waitFor(() =>
-    expect(within(map).getByRole('link', { name: /Academic analysis/i })).toHaveTextContent(
-      'Not started'
-    )
+  fireEvent.change(await screen.findByRole('combobox', { name: 'Add a subject' }), {
+    target: { value: 'MAT' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+  await waitFor(
+    () =>
+      expect(within(map).getByRole('link', { name: /Academic analysis/i })).toHaveTextContent(
+        'Not started'
+      ),
+    { timeout: 5000 }
   );
 });
 
-it('preserves unsaved grade edits while switching academic tabs', async () => {
+it('keeps grade edits on one scrolling page with the strengths listed', async () => {
   render(
     <MemoryRouter initialEntries={['/find-your-path/academic']}>
       <JourneyLayout>
@@ -182,10 +194,11 @@ it('preserves unsaved grade edits while switching academic tabs', async () => {
       </JourneyLayout>
     </MemoryRouter>
   );
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit my grades' }));
   const grade = await screen.findByRole('combobox', { name: 'Mathematics — Form 4 Final' });
   fireEvent.change(grade, { target: { value: 'B' } });
-  fireEvent.click(screen.getByRole('tab', { name: 'Subject strengths' }));
-  expect(screen.getByRole('tabpanel', { name: 'Subject strengths' })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole('tab', { name: 'Enter results' }));
   expect(screen.getByRole('combobox', { name: 'Mathematics — Form 4 Final' })).toHaveValue('B');
+  expect(screen.getByRole('heading', { name: 'Your subject strengths' })).toBeInTheDocument();
+  expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Next page' })).not.toBeInTheDocument();
 });

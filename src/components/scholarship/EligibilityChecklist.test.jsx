@@ -53,9 +53,31 @@ describe('EligibilityChecklist — the three states (FR10 / AC-31 / AC-32)', () 
     wrap(<EligibilityChecklist criteria={CRITERIA} match={MATCH} authenticated />);
     const items = screen.getAllByRole('listitem');
     expect(items).toHaveLength(4);
-    expect(within(items[1]).getByText('Met:')).toBeInTheDocument();
-    expect(within(items[2]).getByText('Not met:')).toBeInTheDocument();
+    // checked requirements come first, the ones Nexus cannot check follow
+    expect(within(items[0]).getByText('Met:')).toBeInTheDocument();
+    expect(items[0]).toHaveAttribute('data-status', 'satisfied');
+    expect(within(items[1]).getByText('Not met:')).toBeInTheDocument();
+    expect(items[1]).toHaveAttribute('data-status', 'unsatisfied');
+    expect(within(items[2]).getByText('Cannot be checked:')).toBeInTheDocument();
     expect(within(items[3]).getByText('Cannot be checked:')).toBeInTheDocument();
+  });
+
+  it('groups the conditions it cannot check under a collapsed summary', () => {
+    wrap(<EligibilityChecklist criteria={CRITERIA} match={MATCH} authenticated />);
+    expect(screen.getByText(/2 more conditions nexus can.t verify/i)).toBeInTheDocument();
+    const group = screen.getByText(/2 more conditions/i).closest('details');
+    expect(group).not.toHaveAttribute('open');
+  });
+
+  it('opens that group when nothing at all could be checked', () => {
+    wrap(
+      <EligibilityChecklist
+        criteria={[CRITERIA[3]]}
+        match={{ satisfied_count: 0, checkable_count: 0, checklist: [MATCH.checklist[3]] }}
+        authenticated
+      />
+    );
+    expect(screen.getByText(/1 more condition nexus/i).closest('details')).toHaveAttribute('open');
   });
 
   it('NEVER renders an unverifiable criterion as a failure (AC-32)', () => {
@@ -87,8 +109,16 @@ describe('EligibilityChecklist — the three states (FR10 / AC-31 / AC-32)', () 
     wrap(<EligibilityChecklist criteria={CRITERIA} match={null} authenticated={false} />);
     expect(screen.getByText(/sign in to see which/i)).toBeInTheDocument();
     expect(screen.queryByText('Met:')).not.toBeInTheDocument();
-    // the requirements themselves are still listed, just not evaluated
-    expect(screen.getByText('Leadership experience')).toBeInTheDocument();
+    // the panel is a blurred preview, hidden from assistive technology, behind a sign-in button
+    expect(screen.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/login');
+    expect(screen.getByRole('link', { name: 'Create account' })).toHaveAttribute(
+      'href',
+      '/register'
+    );
+    expect(screen.getByText('Leadership experience').closest('ul')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    );
   });
 
   it('shows a loading state while matching', () => {

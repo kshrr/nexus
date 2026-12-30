@@ -1,20 +1,25 @@
 import { Link } from 'react-router-dom';
 import { cn } from '@/lib/cn';
+import logoDark from '@/assets/brand/nexus-logo.webp';
+import logoLight from '@/assets/brand/nexus-logo-light.webp';
 
 /**
- * Text wordmark in the heading serif (ui-spec §1.2). No logo asset in this phase.
+ * The Nexus logo. Two copies are rendered and CSS shows the right one for the background it sits
+ * on: dark lettering on light bars, white lettering on the blue hero and the dark footer.
  * @param {{ to?: string, className?: string, label?: string }} props
  */
 export function Wordmark({ to = '/', className, label = 'Nexus' }) {
   return (
-    <Link
-      to={to}
-      className={cn('group inline-flex items-center gap-2 font-serif text-h3 font-semibold text-ink-900', className)}
-    >
-      <span className="grid h-8 w-8 place-items-center rounded-[11px] bg-pine-700 text-sm font-bold text-white transition-transform duration-200 group-hover:-rotate-3">
-        N
-      </span>
-      <span>{label}</span>
+    <Link to={to} aria-label={label} className={cn('nexus-wordmark', className)}>
+      <img className="nexus-logo nexus-logo-dark" src={logoDark} alt="" width="1100" height="252" />
+      <img
+        className="nexus-logo nexus-logo-light"
+        src={logoLight}
+        alt=""
+        width="1100"
+        height="252"
+        aria-hidden="true"
+      />
     </Link>
   );
 }

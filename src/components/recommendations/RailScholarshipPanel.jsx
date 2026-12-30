@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { Alert, Button, EmptyState, Skeleton } from '@/components/ui';
 import { ErrorState } from '@/components/feedback';
 import { ScholarshipCard } from '@/components/scholarship/ScholarshipCard';
-import { RailPagination } from '@/components/journey/RailPagination';
 import { useScholarships } from '@/hooks/useScholarships';
 import { useScholarshipMatches } from '@/hooks/useScholarshipMatches';
 import { useSavedItems } from '@/hooks/useSavedItems';
@@ -22,14 +21,11 @@ export function RailScholarshipPanel({ matchRevision = 0 }) {
     reloadMatches();
   }, [matchRevision, reloadMatches]);
   const saved = useSavedItems('scholarship');
-  const [page, setPage] = useState(1);
   const [saveError, setSaveError] = useState(null);
   const recommended = catalog.items
     .map((scholarship) => ({ scholarship, match: matches.byId(scholarship.id) }))
     .filter(({ match }) => match && match.checkable_count > 0 && match.eligibility_score >= 50)
     .sort((a, b) => b.match.eligibility_score - a.match.eligibility_score);
-  const pages = Math.max(1, Math.ceil(recommended.length / 4));
-  const current = Math.min(page, pages);
   const busy = catalog.loading || catalog.loadingMore || matches.loading;
   const error = catalog.error || matches.error;
   async function toggle(id) {
@@ -40,7 +36,7 @@ export function RailScholarshipPanel({ matchRevision = 0 }) {
   return (
     <div className="rail-scholarship-panel">
       <p className="rail-inline-note">
-        Profile-based eligibility checks—not a RIASEC career score or a guarantee of funding. These
+        Profile-based eligibility checks, not a guarantee of funding. These
         opportunities meet at least half of the requirements Nexus can check.
       </p>
       {saveError && (
@@ -78,7 +74,7 @@ export function RailScholarshipPanel({ matchRevision = 0 }) {
           </p>
           {recommended.length ? (
             <div className="rail-recommendation-grid rail-scholarship-cards">
-              {recommended.slice((current - 1) * 4, current * 4).map(({ scholarship, match }) => (
+              {recommended.map(({ scholarship, match }) => (
                 <ScholarshipCard
                   key={scholarship.id}
                   scholarship={scholarship}
@@ -97,12 +93,6 @@ export function RailScholarshipPanel({ matchRevision = 0 }) {
               description="Some requirements may be unavailable or unmet. Browse the catalogue or check more opportunities; this is not a final eligibility decision."
             />
           )}
-          <RailPagination
-            page={current}
-            pages={pages}
-            onChange={setPage}
-            label="Scholarship match pages"
-          />
         </>
       )}
       <div className="rail-scholarship-actions">
@@ -111,7 +101,6 @@ export function RailScholarshipPanel({ matchRevision = 0 }) {
             variant="secondary"
             loading={busy}
             onClick={() => {
-              setPage(1);
               catalog.loadMore();
             }}
           >

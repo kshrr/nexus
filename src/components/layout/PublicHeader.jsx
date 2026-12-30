@@ -22,12 +22,25 @@ function HeaderLinks({ label, links, onNavigate }) {
     if (detailsRef.current) detailsRef.current.open = false;
     onNavigate();
   }
+  // Pressing anywhere outside the list closes it. This is what closes it for a tap or a click:
+  // a phone moves no focus when a link is tapped, so closing on blur alone would shut the list
+  // before the tap reaches the link.
+  useEffect(() => {
+    const away = (event) => {
+      const details = detailsRef.current;
+      if (details?.open && !details.contains(event.target)) details.open = false;
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, []);
   return (
     <details
       ref={detailsRef}
       className="public-search"
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+        // Tabbing out of the list closes it. No focus target at all (a tap on a phone) does not.
+        const next = event.relatedTarget;
+        if (next && !event.currentTarget.contains(next)) event.currentTarget.open = false;
       }}
       onKeyDown={(event) => {
         if (event.key === 'Escape') {

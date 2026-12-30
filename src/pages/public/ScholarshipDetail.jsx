@@ -1,29 +1,29 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Alert, Badge, Button, Card, Icon, Skeleton } from '@/components/ui';
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { ErrorState } from '@/components/feedback';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbContext';
 import { DeadlineBadge } from '@/components/scholarship/DeadlineBadge';
 import { EligibilityChecklist } from '@/components/scholarship/EligibilityChecklist';
+import { ScholarshipSections } from '@/components/scholarship/ScholarshipSections';
+import { prepareSections } from '@/lib/scholarshipSections';
 import { useScholarship } from '@/hooks/useScholarships';
 import { useScholarshipMatches } from '@/hooks/useScholarshipMatches';
 import { useSavedItems } from '@/hooks/useSavedItems';
 import { useAuth } from '@/context/useAuth';
 import { formatDate } from '@/lib/format';
 import { EDUCATION_LEVEL_LABELS } from '@/types';
-import { RailTabs } from '@/components/journey/RailTabs';
 import '@/styles/rail-scholarships.css';
-
-const DETAIL_TABS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'eligibility', label: 'Eligibility' },
-  { id: 'applying', label: 'Applying' },
-];
+import '@/styles/course-catalogue.css';
+import '@/styles/scholarship-catalogue.css';
 
 /**
  * Scholarship detail (FR-SCH-04 / FR10, ui-spec §3.11).
  *
- * Public route. Full information is grouped into keyboard-accessible tabs.
+ * Public route. Everything the provider's page says is shown as cards, in the same
+ * layout as a course page. The eligibility check sits beside them, so a student
+ * can read a requirement and see whether they meet it at the same time.
  *
  * The application timeline from Figure 4.5 is not built: there is no data model
  * for its stages anywhere in the documents (requirements.md §9.1 / M-09), and
@@ -32,12 +32,18 @@ const DETAIL_TABS = [
 export function ScholarshipDetail() {
   const { id } = useParams();
   const { isAuthenticated } = useAuth();
-  const { scholarship, criteria, documents = [], loading, error, reload } = useScholarship(id);
+  const {
+    scholarship,
+    criteria,
+    documents = [],
+    sections = [],
+    loading,
+    error,
+    reload,
+  } = useScholarship(id);
   useBreadcrumbLabel(scholarship?.name);
-  const [active, setActive] = useState('overview');
   const [saveError, setSaveError] = useState(null);
   const [saving, setSaving] = useState(false);
-  const tabId = useId();
 
   const ids = useMemo(() => (id ? [id] : []), [id]);
   const {
@@ -47,7 +53,6 @@ export function ScholarshipDetail() {
   } = useScholarshipMatches({ scholarshipIds: ids, enabled: isAuthenticated && Boolean(id) });
   const saved = useSavedItems('scholarship');
   useEffect(() => {
-    setActive('overview');
     setSaveError(null);
   }, [id]);
 
@@ -67,10 +72,7 @@ export function ScholarshipDetail() {
 
   if (loading) {
     return (
-      <div
-        className="rail-scholarship-page scholarship-detail-shell section-shell"
-        aria-busy="true"
-      >
+      <div className="course-design scholarship-detail-design course-shell" aria-busy="true">
         <Skeleton variant="text" lines={2} />
         <div className="mt-6 grid gap-6 lg:grid-cols-[1fr,340px]">
           <Skeleton variant="card" />
@@ -82,7 +84,7 @@ export function ScholarshipDetail() {
 
   if (error) {
     return (
-      <div className="rail-scholarship-page scholarship-detail-shell section-shell">
+      <div className="course-design scholarship-detail-design course-shell">
         <ErrorState
           title="We couldn’t load this scholarship"
           message={error.message}
@@ -94,12 +96,12 @@ export function ScholarshipDetail() {
 
   if (!scholarship) {
     return (
-      <div className="rail-scholarship-page scholarship-detail-shell section-shell text-center">
+      <div className="course-design scholarship-detail-design course-shell text-center">
         <h1 className="text-h1 font-serif">We can’t find that scholarship</h1>
         <p className="mt-3 text-body text-ink-700">
           It may have been removed, or the link may be wrong.
         </p>
-        <Link to="/scholarships" className="scholarship-detail-link mt-6">
+        <Link to="/scholarships" className="course-back-link mt-6">
           Browse all scholarships
         </Link>
       </div>
@@ -110,48 +112,66 @@ export function ScholarshipDetail() {
   const expired = s.status === 'expired';
   const match = byId(s.id);
   const applyHost = s.application_link ? safeHost(s.application_link) : null;
-
-  const checklist = (
-    <EligibilityChecklist
-      criteria={criteria}
-      match={match}
-      authenticated={isAuthenticated}
-      loading={matching}
-      error={matchError}
-    />
-  );
+  const officialUrl = safeHttps(s.source_url);
+  const pageSections = prepareSections(sections, s.description);
 
   return (
-    <div className="rail-scholarship-page scholarship-detail-page">
-      <div className="section-shell scholarship-detail-shell">
-        <Link to="/scholarships" className="scholarship-back-link">
-          <span aria-hidden="true">‹</span> All scholarships
+    <div className="course-design course-detail-page scholarship-detail-design">
+      <div className="course-shell">
+        <Link to="/scholarships" className="course-back-link">
+          ← Back to scholarships
         </Link>
 
-        <header className="scholarship-detail-heading">
-          <div>
-            <p className="scholarship-eyebrow">
-              <span aria-hidden="true">S</span> SCHOLARSHIP INFORMATION
-            </p>
-            <p className="scholarship-detail-provider">{s.provider}</p>
-            <h1>{s.name}</h1>
-            <div className="scholarship-detail-status">
+        <header className="course-detail-hero">
+          <Breadcrumbs tone="light" />
+          <Badge className="course-field-tag">Scholarship</Badge>
+          <h1>{s.name}</h1>
+          <p className="course-detail-institution">{s.provider}</p>
+          <div className="course-detail-meta scholarship-detail-status">
+            <span>
+              <Icon name="clock" className="h-4 w-4" />
               <DeadlineBadge deadline={s.deadline} expired={expired} />
-            </div>
+            </span>
+            {s.funding_amount && (
+              <span>
+                <span className="course-mini-dot" />
+                {s.funding_amount}
+              </span>
+            )}
           </div>
-          {isAuthenticated && (
-            <Button
-              variant="secondary"
-              className="scholarship-save"
-              onClick={toggleSave}
-              disabled={saved.loading || Boolean(saved.error)}
-              loading={saving}
-              aria-pressed={saved.isSaved('scholarship', s.id)}
-              iconLeft={<Icon name="bookmark" />}
-            >
-              {saved.isSaved('scholarship', s.id) ? 'Saved' : 'Save this'}
-            </Button>
-          )}
+          <div className="scholarship-hero-actions">
+            {officialUrl && (
+              <a
+                className="course-primary-button"
+                href={officialUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Official scholarship page <Icon name="arrowUpRight" className="h-4 w-4" />
+                <span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            )}
+            {isAuthenticated && (
+              <Button
+                variant="secondary"
+                className="scholarship-save"
+                onClick={toggleSave}
+                disabled={saved.loading || Boolean(saved.error)}
+                loading={saving}
+                aria-pressed={saved.isSaved('scholarship', s.id)}
+                iconLeft={<Icon name="bookmark" />}
+              >
+                {saved.isSaved('scholarship', s.id) ? 'Saved' : 'Save this'}
+              </Button>
+            )}
+            {officialUrl && (
+              <p className="scholarship-checked">
+                {s.last_scraped_at
+                  ? `Last checked ${formatDate(s.last_scraped_at)}`
+                  : 'Information taken from the provider’s page'}
+              </p>
+            )}
+          </div>
         </header>
 
         {saveError && (
@@ -182,31 +202,59 @@ export function ScholarshipDetail() {
           </Alert>
         )}
 
-        <div className="scholarship-details-board">
-          <RailTabs
-            id={tabId}
-            tabs={DETAIL_TABS}
-            active={active}
-            onChange={setActive}
-            label="Scholarship details"
-          />
-          <section
-            role="tabpanel"
-            id={`${tabId}-eligibility-panel`}
-            aria-labelledby={`${tabId}-eligibility`}
-            hidden={active !== 'eligibility'}
-            tabIndex={0}
-            className="scholarship-tab-panel scholarship-eligibility-panel"
-          >
-            <p className="scholarship-small-label">02 / Check your route</p>
-            {checklist}
+        <div className="scholarship-detail-layout">
+          <div className="scholarship-detail-main">
+            <Card variant="titled" title="Overview" className="course-information-card">
+              {s.description ? (
+                <p className="scholarship-overview-text">{s.description}</p>
+              ) : (
+                <p className="text-body-sm text-ink-500">
+                  No description has been recorded for this scholarship. The provider&rsquo;s page
+                  will have the full details.
+                </p>
+              )}
+              <dl className="scholarship-facts">
+                <div>
+                  <dt>Funding</dt>
+                  <dd>{s.funding_amount || 'See the provider for coverage'}</dd>
+                </div>
+                <div>
+                  <dt>Deadline</dt>
+                  <dd>{s.deadline ? formatDate(s.deadline) : 'Rolling intake'}</dd>
+                </div>
+                <div>
+                  <dt>Provider</dt>
+                  <dd>{s.provider}</dd>
+                </div>
+              </dl>
+              <div className="scholarship-detail-categories">
+                <h3>Study routes</h3>
+                <div className="scholarship-ticket-tags">
+                  {(s.education_levels ?? []).map((level) => (
+                    <Badge key={`l-${level}`}>{EDUCATION_LEVEL_LABELS[level] ?? level}</Badge>
+                  ))}
+                  {(s.field_of_study ?? []).map((field) => (
+                    <Badge key={`f-${field}`}>{field}</Badge>
+                  ))}
+                  {!s.education_levels?.length && !s.field_of_study?.length && (
+                    <p>Study categories have not been recorded.</p>
+                  )}
+                </div>
+              </div>
+            </Card>
+
+            <ScholarshipSections sections={pageSections} />
+
             {documents.length > 0 && (
-              <div className="scholarship-documents">
-                <h2 className="text-body font-semibold text-ink-900">Requirement documents</h2>
+              <Card
+                variant="titled"
+                title="Requirement documents"
+                className="course-information-card"
+              >
                 <p className="text-body-sm text-ink-500">
                   Part of the requirements are in these official documents from the provider.
                 </p>
-                <ul className="mt-2 flex flex-col gap-2">
+                <ul className="scholarship-document-list">
                   {documents.map((doc) => (
                     <li key={doc.url}>
                       <a
@@ -223,95 +271,33 @@ export function ScholarshipDetail() {
                     </li>
                   ))}
                 </ul>
-              </div>
+              </Card>
             )}
-          </section>
 
-          <section
-            role="tabpanel"
-            id={`${tabId}-overview-panel`}
-            aria-labelledby={`${tabId}-overview`}
-            hidden={active !== 'overview'}
-            tabIndex={0}
-            className="scholarship-tab-panel"
-          >
-            <p className="scholarship-small-label">01 / About this opportunity</p>
-            <div className="scholarship-overview-grid">
-              <Card variant="titled" title="Overview">
-                {s.description ? (
-                  <p className="max-w-prose whitespace-pre-line text-body text-ink-900">
-                    {s.description}
-                  </p>
-                ) : (
-                  <p className="text-body-sm text-ink-500">
-                    No description has been recorded for this scholarship. The provider&rsquo;s page
-                    will have the full details.
-                  </p>
-                )}
-              </Card>
-
-              <Card variant="titled" title="Benefits and coverage">
-                {s.funding_amount ? (
-                  <p className="text-body text-ink-900">{s.funding_amount}</p>
-                ) : (
-                  <p className="text-body-sm text-ink-500">
-                    The funding amount hasn&rsquo;t been recorded. Check the provider&rsquo;s page.
-                  </p>
-                )}
-              </Card>
-            </div>
-            <div className="scholarship-detail-categories">
-              <h2>Study routes</h2>
-              <div className="scholarship-ticket-tags">
-                {(s.education_levels ?? []).map((level) => (
-                  <Badge key={`l-${level}`}>{EDUCATION_LEVEL_LABELS[level] ?? level}</Badge>
-                ))}
-                {(s.field_of_study ?? []).map((field) => (
-                  <Badge key={`f-${field}`}>{field}</Badge>
-                ))}
-                {!s.education_levels?.length && !s.field_of_study?.length && (
-                  <p>Study categories have not been recorded.</p>
-                )}
-              </div>
-            </div>
-          </section>
-
-          <section
-            role="tabpanel"
-            id={`${tabId}-applying-panel`}
-            aria-labelledby={`${tabId}-applying`}
-            hidden={active !== 'applying'}
-            tabIndex={0}
-            className="scholarship-tab-panel"
-          >
-            <p className="scholarship-small-label">03 / Your next stop</p>
-            <Card variant="titled" title="Applying">
+            <Card variant="titled" title="Applying" className="course-information-card">
               <dl className="scholarship-application-facts">
-                <div className="flex justify-between gap-4">
-                  <dt className="text-ink-500">Deadline</dt>
-                  <dd className="text-ink-900">
-                    {s.deadline ? formatDate(s.deadline) : 'Rolling intake'}
-                  </dd>
+                <div>
+                  <dt>Deadline</dt>
+                  <dd>{s.deadline ? formatDate(s.deadline) : 'Rolling intake'}</dd>
                 </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-ink-500">Provider</dt>
-                  <dd className="text-ink-900">{s.provider}</dd>
+                <div>
+                  <dt>Provider</dt>
+                  <dd>{s.provider}</dd>
                 </div>
                 {s.updated_at && (
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-ink-500">Record updated</dt>
-                    <dd className="text-ink-900">{formatDate(s.updated_at)}</dd>
+                  <div>
+                    <dt>Record updated</dt>
+                    <dd>{formatDate(s.updated_at)}</dd>
                   </div>
                 )}
               </dl>
-
               <div className="mt-4 flex flex-wrap gap-2">
                 {s.application_link ? (
                   <a
                     href={s.application_link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="scholarship-detail-link"
+                    className="course-primary-button"
                   >
                     Apply on {applyHost}
                     <Icon name="arrowUpRight" className="h-4 w-4" />
@@ -335,18 +321,37 @@ export function ScholarshipDetail() {
                 {s.last_scraped_at && ` · last checked ${formatDate(s.last_scraped_at)}`}
               </p>
             )}
-          </section>
+          </div>
+
+          <aside className="scholarship-detail-aside" aria-label="Your eligibility">
+            <EligibilityChecklist
+              criteria={criteria}
+              match={match}
+              authenticated={isAuthenticated}
+              loading={matching}
+              error={matchError}
+            />
+          </aside>
         </div>
       </div>
     </div>
   );
 }
 
+function safeHttps(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === 'https:' ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
 function safeHost(url) {
   try {
     return new URL(url).host;
   } catch {
-    return "the provider's site";
+    return 'the provider’s site';
   }
 }
 

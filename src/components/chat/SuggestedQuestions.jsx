@@ -25,17 +25,11 @@ export function SuggestedQuestions({
   if (!suggestions.length) return null;
 
   return (
-    <div>
-      <p className="mb-2 text-caption text-ink-500">{label}</p>
-      <div className="flex flex-col gap-2">
+    <div className="nx-suggestions">
+      <p>{label}</p>
+      <div>
         {suggestions.map((q) => (
-          <button
-            key={q}
-            type="button"
-            disabled={disabled}
-            onClick={() => onSelect(q)}
-            className="rounded-input border border-ink-300 bg-surface px-3 py-2 text-left text-body-sm text-ink-900 hover:border-ink-500 disabled:opacity-40"
-          >
+          <button key={q} type="button" disabled={disabled} onClick={() => onSelect(q)}>
             {q}
           </button>
         ))}

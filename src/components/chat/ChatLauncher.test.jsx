@@ -5,7 +5,9 @@ import { MemoryRouter } from 'react-router-dom';
 const h = vi.hoisted(() => ({ auth: { isAuthenticated: false } }));
 
 vi.mock('@/context/useAuth', () => ({ useAuth: () => h.auth }));
-vi.mock('./ChatPanel', () => ({ ChatPanel: () => <div role="dialog" aria-label="Nexus advisor" /> }));
+vi.mock('./ChatPanel', () => ({
+  ChatPanel: () => <div role="dialog" aria-label="Nexus advisor" />,
+}));
 
 import { ChatLauncher } from './ChatLauncher';
 

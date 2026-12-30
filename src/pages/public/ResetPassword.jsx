@@ -3,7 +3,23 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/useAuth';
 import { Button, Input } from '@/components/ui';
 import { validateEmail, validatePassword } from '@/lib/validation';
+import { PasswordChecklist } from '@/components/auth/PasswordChecklist';
 import { AuthLayout } from './AuthLayout';
+
+const MISMATCH = 'The two passwords do not match.';
+
+/** What went wrong when Supabase refused the new password, in words the person can act on. */
+function resetErrorMessage(error) {
+  const code = String(error?.code ?? '');
+  const text = String(error?.message ?? '');
+  if (code === 'same_password' || /different from the old password/i.test(text)) {
+    return 'Choose a password you haven’t used before. This one matches your current password.';
+  }
+  if (code === 'weak_password' || /password.*(weak|least|characters|contain)/i.test(text)) {
+    return 'That password is too easy to guess. Add more variety or length.';
+  }
+  return 'That link may have expired. Request a new reset email.';
+}
 
 /**
  * Password reset (architecture.md §5.8 / D-37 — Supabase built-in, rate-limited
@@ -21,6 +37,7 @@ export function ResetPassword() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -40,12 +57,13 @@ export function ResetPassword() {
     e.preventDefault();
     const err = validatePassword(password);
     if (err) return setError(err);
+    if (password !== confirm) return setError(MISMATCH);
     setError('');
     setBusy(true);
     const { error: updErr } = await updatePassword(password);
     setBusy(false);
     if (updErr) {
-      setError('That link may have expired. Request a new reset email.');
+      setError(resetErrorMessage(updErr));
       return;
     }
     navigate('/dashboard', { replace: true });
@@ -58,14 +76,31 @@ export function ResetPassword() {
         subtitle="Choose a password you haven’t used here before."
       >
         <form onSubmit={onSetNew} noValidate className="flex flex-col gap-4">
+          <div>
+            <Input
+              label="New password"
+              type="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                setError('');
+              }}
+              error={error && error !== MISMATCH ? error : null}
+              required
+            />
+            <PasswordChecklist value={password} className="mt-2" />
+          </div>
           <Input
-            label="New password"
+            label="Confirm new password"
             type="password"
             autoComplete="new-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            hint="At least 8 characters, with a letter and a number."
-            error={error}
+            value={confirm}
+            onChange={(e) => {
+              setConfirm(e.target.value);
+              setError('');
+            }}
+            error={error === MISMATCH ? error : null}
             required
           />
           <Button type="submit" fullWidth loading={busy}>

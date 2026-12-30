@@ -12,6 +12,7 @@ const f = vi.hoisted(() => ({
   saved: false,
   courses: [],
   scholarships: [],
+  loading: false,
 }));
 vi.mock('@/hooks/useCareers', () => ({
   useCareer: (_id, level) => {
@@ -21,7 +22,7 @@ vi.mock('@/hooks/useCareers', () => ({
       stages: f.stages,
       courses: f.courses,
       scholarships: f.scholarships,
-      loading: false,
+      loading: f.loading,
       error: null,
       reload: () => {},
     };
@@ -72,22 +73,26 @@ beforeEach(() => {
   f.saved = false;
   f.courses = [];
   f.scholarships = [];
+  f.loading = false;
 });
 it('lets a visitor browse the detail and choose a starting level without saving', () => {
   f.authenticated = false;
   f.stages = [];
   show();
-  expect(screen.getByRole('heading', { name: 'Career journey roadmap' })).toBeVisible();
-  expect(screen.getByRole('link', { name: /Sign in to save pathway/ })).toHaveAttribute(
-    'href',
-    '/login'
+  expect(screen.getByRole('heading', { name: 'Your roadmap to Software Engineer' })).toBeVisible();
+  expect(screen.getByRole('link', { name: 'Save this' })).toHaveAttribute('href', '/login');
+  expect(screen.queryByRole('button', { name: 'Save this' })).not.toBeInTheDocument();
+  const levels = screen.getByRole('radiogroup', { name: 'Starting education level' });
+  // Without a known level the roadmap starts from SPM, but no level is assumed for scholarships.
+  expect(within(levels).getByRole('radio', { name: 'SPM' })).toHaveAttribute(
+    'aria-checked',
+    'true'
   );
-  expect(screen.queryByRole('button', { name: 'Save pathway' })).not.toBeInTheDocument();
-  expect(screen.getByLabelText('Starting education level')).toHaveValue('');
-  fireEvent.change(screen.getByLabelText('Starting education level'), {
-    target: { value: 'stpm' },
-  });
+  expect(f.requestedLevel).toHaveBeenLastCalledWith(null);
+  fireEvent.click(within(levels).getByRole('radio', { name: 'STPM' }));
   expect(f.requestedLevel).toHaveBeenLastCalledWith('stpm');
+  // The roadmap is rebuilt for the new level, so look the group up again.
+  expect(screen.getByRole('radio', { name: 'STPM' })).toHaveAttribute('aria-checked', 'true');
   expect(f.save).not.toHaveBeenCalled();
 });
 it('shows source scope, actual reference and advisory subject guidance alongside the route map', () => {
@@ -95,7 +100,7 @@ it('shows source scope, actual reference and advisory subject guidance alongside
   expect(screen.getByRole('heading', { name: 'Interest references' })).toBeInTheDocument();
   expect(screen.getAllByText(/Software Developers/).length).toBeGreaterThan(0);
   expect(screen.getByText(/Useful preparation, not programme entry requirements/)).toBeVisible();
-  expect(screen.getByRole('group', { name: 'Routes from SPM to Software Engineer' })).toBeVisible();
+  expect(screen.getByRole('radiogroup', { name: 'Pre-university route' })).toBeVisible();
   expect(screen.getAllByRole('link', { name: /Software Developers/ })[0]).toHaveAttribute(
     'rel',
     'noopener noreferrer'
@@ -108,18 +113,32 @@ it('withholds unreviewed descriptions and acknowledges unavailable guidance', ()
   expect(screen.queryByText('Unsupported legacy guarantee')).not.toBeInTheDocument();
   expect(screen.getByText(/Content review pending/)).toBeVisible();
 });
-it('asks for an education level instead of implying an SPM route', () => {
+it('starts from SPM when the level is unknown without assuming it for scholarships', () => {
   f.level = null;
   f.stages = [];
   show();
-  expect(screen.getByText(/Choose your current education level/)).toBeVisible();
-  expect(screen.queryByRole('group', { name: /Routes from/ })).not.toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'SPM' })).toBeVisible();
+  expect(screen.getByRole('radiogroup', { name: 'Pre-university route' })).toBeVisible();
+  expect(f.requestedLevel).toHaveBeenLastCalledWith(null);
 });
 it('reports a failed save instead of implying it worked', async () => {
   f.save.mockResolvedValue({ error: { message: 'Save interrupted' } });
   show();
-  fireEvent.click(screen.getByRole('button', { name: 'Save pathway' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save this' }));
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Save interrupted'));
+});
+it('saves the career from the same Save this button as the other pages, and then says Saved', async () => {
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'Save this' }));
+  await waitFor(() => expect(f.save).toHaveBeenCalledWith('career', f.career.id));
+});
+it('says Saved once the career is saved', () => {
+  f.saved = true;
+  show();
+  const button = screen.getByRole('button', { name: 'Saved' });
+  expect(button).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.queryByRole('button', { name: /save pathway|saved pathway/i })).toBeNull();
+  f.saved = false;
 });
 it('keeps source-access limitations visible', () => {
   f.career.content_review.status = 'limited';
@@ -151,58 +170,63 @@ it('labels a future effective source as upcoming rather than current', () => {
   show();
   expect(screen.getAllByText(/Upcoming · effective 1 Jan 2099/).length).toBeGreaterThan(0);
 });
-it('maps every SPM route to the career and lets the student compare them', () => {
+it('offers every SPM route and lets the student switch between them', () => {
   show();
-  const map = screen.getByRole('group', { name: 'Routes from SPM to Software Engineer' });
+  const routes = screen.getByRole('radiogroup', { name: 'Pre-university route' });
   for (const name of [
     /Foundation in Science/,
     /Matriculation/,
     /STPM/,
     /Diploma in Computer Science/,
   ]) {
-    expect(within(map).getByRole('button', { name })).toBeVisible();
+    expect(within(routes).getByRole('radio', { name })).toBeVisible();
   }
-  expect(screen.getByText('routes to compare').previousElementSibling).toHaveTextContent('4');
-  fireEvent.click(within(map).getByRole('button', { name: /Diploma in Computer Science/ }));
-  expect(within(map).getByRole('button', { name: /Diploma in Computer Science/ })).toHaveAttribute(
-    'aria-pressed',
+  expect(within(routes).getByRole('radio', { name: /Foundation in Science/ })).toHaveAttribute(
+    'aria-checked',
     'true'
   );
+  // The diploma route adds the work option and a credit-transfer note.
+  expect(screen.queryByText('Work after the diploma')).not.toBeInTheDocument();
+  fireEvent.click(within(routes).getByRole('radio', { name: /Diploma in Computer Science/ }));
   expect(
-    screen.getByRole('heading', {
-      name: /SPM → Diploma in Computer Science or IT → Degree → Software Engineer/,
-    })
-  ).toBeVisible();
+    within(routes).getByRole('radio', { name: /Diploma in Computer Science/ })
+  ).toHaveAttribute('aria-checked', 'true');
+  expect(screen.getByRole('heading', { name: 'Work after the diploma' })).toBeVisible();
   expect(
     screen.getByText(/Credit transfer from your diploma may shorten the degree/)
-  ).toBeVisible();
-  expect(screen.getByRole('heading', { name: 'Work after the diploma' })).toBeVisible();
+  ).toBeInTheDocument();
 });
-it('shows a single straight route for a student already in STPM', () => {
+it('shows one straight route for a student already in STPM', () => {
   f.level = 'stpm';
   show();
+  expect(screen.getByRole('heading', { name: 'STPM' })).toBeVisible();
   expect(
-    screen.getByRole('group', { name: 'Routes from STPM to Software Engineer' })
+    screen.queryByRole('radiogroup', { name: 'Pre-university route' })
+  ).not.toBeInTheDocument();
+  expect(
+    screen.getByRole('heading', { name: 'Degree in Computer Science or Software Engineering' })
   ).toBeVisible();
-  expect(screen.getByText('route to follow').previousElementSibling).toHaveTextContent('1');
-  expect(screen.getByText(/STPM \(where you are now\)/)).toBeVisible();
+  expect(screen.getByRole('radio', { name: 'STPM' })).toHaveAttribute('aria-checked', 'true');
+});
+it('keeps long notes behind a "Good to know" toggle', () => {
+  show();
+  const roadmap = screen.getByRole('region', { name: 'Your roadmap to Software Engineer' });
+  expect(within(roadmap).getAllByText('Good to know').length).toBeGreaterThan(0);
 });
 
-it('shows a short stage-by-stage roadmap ending in the career itself', () => {
+it('shows a short roadmap from the starting level to the career itself', () => {
   show();
-  const roadmap = screen.getByRole('region', { name: 'Career journey roadmap' });
-  expect(within(roadmap).getByText('4 stages')).toBeVisible();
+  const roadmap = screen.getByRole('region', { name: 'Your roadmap to Software Engineer' });
   for (const name of [
     'SPM',
-    'Choose a pre-university route',
+    'Choose a route',
     'Degree in Computer Science or Software Engineering',
     'Software Engineer',
   ]) {
     expect(within(roadmap).getByRole('heading', { name })).toBeVisible();
   }
-  expect(within(roadmap).getByText('Mathematics')).toBeVisible();
+  expect(within(roadmap).getByText(/About \d/)).toBeVisible();
   expect(within(roadmap).getByText('Evaluate user needs')).toBeVisible();
-  expect(within(roadmap).getByText(/Diploma in Computer Science or IT/)).toBeVisible();
   expect(screen.getByRole('heading', { name: 'Essential skills' })).toBeVisible();
 });
 it('keeps unreviewed duties and skills out of the roadmap and summary', () => {
@@ -243,4 +267,17 @@ it('says so when nothing matches yet', () => {
   const study = screen.getByRole('region', { name: 'Courses and scholarships' });
   expect(within(study).getByText('No matching courses in the catalogue yet.')).toBeVisible();
   expect(within(study).getByText('No related scholarships open right now.')).toBeVisible();
+});
+it('shows a page-shaped skeleton while the career loads, not a bare heading', () => {
+  f.loading = true;
+  show();
+  expect(document.querySelector('[aria-busy="true"]')).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: /Your roadmap/ })).not.toBeInTheDocument();
+});
+it('links back to the careers directory from the hero', () => {
+  show();
+  expect(screen.getByRole('link', { name: /back to careers/i })).toHaveAttribute(
+    'href',
+    '/careers'
+  );
 });

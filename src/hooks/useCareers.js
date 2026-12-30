@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { config } from '@/config/env';
 import { normaliseError } from '@/lib/api';
-import { careerStudyLinks } from '@/data/careerStudyLinks';
+import { careerStudyLinks, courseMatchesCareer } from '@/data/careerStudyLinks';
 
 const COURSE_SELECT =
   'id, name, field_of_study, pathway_type, duration_months, entry_requirements, required_subject_codes, universities(name)';
@@ -17,6 +17,8 @@ const NEXT_PATHWAYS = {
   diploma: ['degree', 'diploma', 'foundation'],
   degree: ['degree', 'diploma', 'foundation'],
 };
+
+const NO_SCHOLARSHIPS = Object.freeze({ field: [], open: [] });
 
 export function rankCourses(courses, educationLevel) {
   const order = NEXT_PATHWAYS[educationLevel] ?? ['degree', 'diploma', 'foundation'];
@@ -107,11 +109,13 @@ export function useCareers({ search = '', category = 'All' } = {}) {
 
 export function useCareer(idOrSlug, educationLevel) {
   const request = useRef(0);
-  const key = JSON.stringify([idOrSlug, educationLevel]);
+  // The student's level only re-orders courses and filters scholarships, so it is
+  // applied below without another fetch: switching level must not reload the page.
+  const key = JSON.stringify([idOrSlug]);
   const [loadedFor, setLoadedFor] = useState('');
   const [career, setCareer] = useState(null);
   const [courses, setCourses] = useState([]);
-  const [scholarships, setScholarships] = useState([]);
+  const [scholarships, setScholarships] = useState(NO_SCHOLARSHIPS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -119,7 +123,7 @@ export function useCareer(idOrSlug, educationLevel) {
     const version = ++request.current;
     setCareer(null);
     setCourses([]);
-    setScholarships([]);
+    setScholarships(NO_SCHOLARSHIPS);
     setError(null);
     if (!config.isConfigured || !idOrSlug) {
       setLoading(false);
@@ -138,7 +142,7 @@ export function useCareer(idOrSlug, educationLevel) {
       if (!careerRow) {
         setCareer(null);
         setCourses([]);
-        setScholarships([]);
+        setScholarships(NO_SCHOLARSHIPS);
         return;
       }
 
@@ -175,11 +179,10 @@ export function useCareer(idOrSlug, educationLevel) {
         if (version !== request.current) return;
         linkedCourses = courseResult.data ?? [];
       }
-      const matchedCourses = (matchResult.data ?? []).filter(
-        (course) =>
-          course.pathway_type === 'foundation' || links.studyFields.includes(course.field_of_study)
+      const matchedCourses = (matchResult.data ?? []).filter((course) =>
+        courseMatchesCareer(links, course)
       );
-      setCourses(rankCourses([...linkedCourses, ...matchedCourses], educationLevel));
+      setCourses([...linkedCourses, ...matchedCourses]);
 
       const fields = links.studyFields.length
         ? links.studyFields
@@ -200,15 +203,13 @@ export function useCareer(idOrSlug, educationLevel) {
       if (version !== request.current) return;
       if (fieldResult.error) throw fieldResult.error;
       if (openResult.error) throw openResult.error;
-      setScholarships(
-        rankScholarships(fieldResult.data ?? [], openResult.data ?? [], educationLevel)
-      );
+      setScholarships({ field: fieldResult.data ?? [], open: openResult.data ?? [] });
       setCareer(careerRow);
     } catch (err) {
       if (version === request.current) {
         setCareer(null);
         setCourses([]);
-        setScholarships([]);
+        setScholarships(NO_SCHOLARSHIPS);
         setError(careerLoadError(err));
       }
     } finally {
@@ -217,7 +218,7 @@ export function useCareer(idOrSlug, educationLevel) {
         setLoading(false);
       }
     }
-  }, [idOrSlug, educationLevel, key]);
+  }, [idOrSlug, key]);
 
   useEffect(() => {
     load();
@@ -231,12 +232,21 @@ export function useCareer(idOrSlug, educationLevel) {
     [courses]
   );
 
+  const rankedCourses = useMemo(
+    () => rankCourses(courses, educationLevel),
+    [courses, educationLevel]
+  );
+  const rankedScholarships = useMemo(
+    () => rankScholarships(scholarships.field, scholarships.open, educationLevel),
+    [scholarships, educationLevel]
+  );
+
   const current = loadedFor === key;
   return {
     career: current ? career : null,
-    courses: current ? courses : [],
+    courses: current ? rankedCourses : [],
     courseFields: current ? courseFields : [],
-    scholarships: current ? scholarships : [],
+    scholarships: current ? rankedScholarships : [],
     loading: !current || loading,
     error: current ? error : null,
     reload: load,

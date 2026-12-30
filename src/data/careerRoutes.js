@@ -125,6 +125,16 @@ export const SOURCES = Object.freeze({
     publisher: 'Malaysian Bar',
     url: 'https://www.malaysianbar.org.my/list/members/become-a-member/pupillage',
   },
+  bqsmApc: {
+    title: 'APC Registration',
+    publisher: 'Board of Quantity Surveyors Malaysia',
+    url: 'https://www.bqsm.gov.my/en/apc-registration/',
+  },
+  bqsmTier1Guideline: {
+    title: 'Guidelines for Tier I registration as a Professional Quantity Surveyor (PQS)',
+    publisher: 'Board of Quantity Surveyors Malaysia',
+    url: 'https://www.bqsm.gov.my/wp-content/uploads/2024/12/GUIDELINES_TIER_I_PQS_rev29.11.2024.pdf',
+  },
   barAdmission: {
     title: 'Become a Member: Admission',
     publisher: 'Malaysian Bar',
@@ -719,6 +729,346 @@ export const CAREER_ROUTES = Object.freeze({
       label: 'Work after the diploma',
       note: 'Physiotherapist roles after registering with MAHPC; a degree helps for senior roles.',
     },
+  },
+  'software-tester': {
+    routes: COMPUTING_ROUTES,
+    degree: {
+      label: 'Degree in Computer Science, Software Engineering or Information Technology',
+      years: [3, 4],
+      sources: ['ecctisMalaysia'],
+    },
+    afterDegree: [],
+    workAfterDiploma: {
+      label: 'Work after the diploma',
+      note: 'Junior testing or IT support roles are possible with a diploma; many tester roles ask for a degree.',
+    },
+  },
+  'database-administrator': {
+    routes: COMPUTING_ROUTES,
+    degree: {
+      label: 'Degree in Computer Science or Information Technology',
+      years: [3, 4],
+      sources: ['ecctisMalaysia'],
+    },
+    afterDegree: [],
+    workAfterDiploma: {
+      label: 'Work after the diploma',
+      note: 'IT support or junior database roles are possible with a diploma; administrator roles usually ask for a degree.',
+    },
+  },
+  'chemical-engineer': {
+    routes: {
+      foundation: { status: 'common', label: 'Foundation in Engineering or Science' },
+      matriculation: { status: 'common', label: 'Matriculation (science stream)' },
+      stpm: { status: 'common', label: 'STPM (science: Mathematics, Chemistry and Physics)' },
+      diploma: { status: 'common', label: 'Diploma in Chemical Engineering' },
+    },
+    degree: {
+      label: 'Bachelor of Chemical Engineering (EAC-accredited)',
+      years: [4, 4],
+      note: 'Choose a programme accredited by the Engineering Accreditation Council so you can register with BEM.',
+      sources: ['bemRegister'],
+    },
+    afterDegree: [
+      {
+        label: 'Register as a Graduate Engineer (BEM)',
+        note: 'Registration with the Board of Engineers Malaysia after an accredited engineering degree.',
+        sources: ['bemRegister'],
+      },
+      {
+        label: 'Professional Engineer (Ir.)',
+        duration: 'At least 3 years as a Graduate Engineer',
+        note: 'After the required practical experience and BEM’s professional assessment.',
+        sources: ['bemRegister'],
+      },
+    ],
+    workAfterDiploma: {
+      label: 'Work after the diploma',
+      note: 'Technician or assistant engineer roles; registering as an engineer needs an accredited degree.',
+    },
+  },
+  'quantity-surveyor': {
+    routes: {
+      foundation: { status: 'possible', label: 'Foundation (built environment or science)' },
+      matriculation: {
+        status: 'check',
+        label: 'Matriculation',
+        note: 'Check that the quantity surveying programme accepts matriculation and your stream.',
+      },
+      stpm: { status: 'possible', label: 'STPM (Mathematics and other subjects)' },
+      diploma: {
+        status: 'possible',
+        label: 'Diploma in Quantity Surveying or Construction',
+        note: 'Check how much credit transfer the degree programme grants.',
+      },
+    },
+    degree: {
+      label: 'Degree in Quantity Surveying',
+      years: [3, 4],
+      note: 'Check that the programme is recognised by BQSM before you apply.',
+      sources: ['bqsmApc', 'ecctisMalaysia'],
+    },
+    afterDegree: [
+      {
+        label: 'Register with BQSM through the APC',
+        note: 'Practical experience under a registered Quantity Surveyor, then BQSM’s Assessment of Professional Competence. Check the current BQSM guideline for the experience and assessment requirements.',
+        sources: ['bqsmApc', 'bqsmTier1Guideline'],
+      },
+    ],
+    workAfterDiploma: null,
+  },
+  'marketing-manager': {
+    routes: {
+      foundation: { status: 'common', label: 'Foundation in Business or Management' },
+      matriculation: {
+        status: 'check',
+        label: 'Matriculation (accounting stream)',
+        note: 'Rarely used for marketing; check that the programme accepts it.',
+      },
+      stpm: { status: 'common', label: 'STPM (business, economics or accounting subjects)' },
+      diploma: { status: 'common', label: 'Diploma in Marketing or Business' },
+    },
+    degree: {
+      label: 'Degree in Marketing, Digital Marketing or Business (Marketing)',
+      years: [3, 4],
+      sources: ['ecctisMalaysia'],
+    },
+    afterDegree: [],
+    workAfterDiploma: {
+      label: 'Work after the diploma',
+      note: 'Entry-level marketing and sales support roles are possible with a diploma; manager roles usually follow a degree and experience.',
+    },
+  },
+  'financial-analyst': {
+    routes: {
+      foundation: { status: 'common', label: 'Foundation in Business' },
+      matriculation: {
+        status: 'check',
+        label: 'Matriculation (accounting stream)',
+        note: 'Check that the finance or economics programme accepts it.',
+      },
+      stpm: { status: 'common', label: 'STPM (Economics, Accounting or Mathematics)' },
+      diploma: { status: 'common', label: 'Diploma in Finance or Banking' },
+    },
+    degree: {
+      label: 'Degree in Finance, Banking, Economics or Accounting',
+      years: [3, 4],
+      sources: ['ecctisMalaysia'],
+    },
+    afterDegree: [],
+    workAfterDiploma: {
+      label: 'Work after the diploma',
+      note: 'Banking and finance support roles are possible with a diploma; analyst roles usually ask for a degree.',
+    },
+  },
+  'human-resources-officer': {
+    routes: {
+      foundation: { status: 'common', label: 'Foundation in Business or Management' },
+      matriculation: {
+        status: 'check',
+        label: 'Matriculation (accounting stream)',
+        note: 'Rarely used for human resources; check that the programme accepts it.',
+      },
+      stpm: { status: 'common', label: 'STPM (business, arts or social science subjects)' },
+      diploma: { status: 'common', label: 'Diploma in Human Resource Management' },
+    },
+    degree: {
+      label: 'Degree in Human Resource Management or Development',
+      years: [3, 4],
+      note: 'Employment law is part of the job, so look for a programme that covers it.',
+      sources: ['ecctisMalaysia'],
+    },
+    afterDegree: [],
+    workAfterDiploma: {
+      label: 'Work after the diploma',
+      note: 'Human resources assistant and administration roles are possible with a diploma; a degree is the usual next step.',
+    },
+  },
+  'supply-chain-manager': {
+    routes: {
+      foundation: { status: 'possible', label: 'Foundation in Business' },
+      matriculation: {
+        status: 'check',
+        label: 'Matriculation (accounting stream)',
+        note: 'Check that the programme accepts it.',
+      },
+      stpm: { status: 'possible', label: 'STPM (business, economics or mathematics subjects)' },
+      diploma: { status: 'common', label: 'Diploma in Business or International Trade' },
+    },
+    degree: {
+      label: 'Degree in Logistics and Supply Chain Management',
+      years: [3, 4],
+      sources: ['ecctisMalaysia'],
+    },
+    afterDegree: [],
+    workAfterDiploma: {
+      label: 'Work after the diploma',
+      note: 'Logistics and purchasing support roles are possible with a diploma; manager roles usually follow a degree and experience.',
+    },
+  },
+  'public-relations-officer': {
+    routes: {
+      foundation: { status: 'common', label: 'Foundation in Communication' },
+      matriculation: {
+        status: 'check',
+        label: 'Matriculation',
+        note: 'Rarely used for communication studies; check that the programme accepts it.',
+      },
+      stpm: { status: 'possible', label: 'STPM (arts or social science subjects)' },
+      diploma: { status: 'common', label: 'Diploma in Mass Communication or Communication' },
+    },
+    degree: {
+      label: 'Degree in Mass Communication (Public Relations or Strategic Communication)',
+      years: [3, 4],
+      sources: ['ecctisMalaysia'],
+    },
+    afterDegree: [],
+    workAfterDiploma: {
+      label: 'Work after the diploma',
+      note: 'Communications and events support roles are possible with a diploma; a degree is the usual next step.',
+    },
+  },
+  journalist: {
+    routes: {
+      foundation: { status: 'common', label: 'Foundation in Communication' },
+      matriculation: {
+        status: 'check',
+        label: 'Matriculation',
+        note: 'Rarely used for communication studies; check that the programme accepts it.',
+      },
+      stpm: { status: 'possible', label: 'STPM (arts or social science subjects)' },
+      diploma: { status: 'common', label: 'Diploma in Mass Communication' },
+    },
+    degree: {
+      label: 'Degree in Mass Communication, Journalism or Media Studies',
+      years: [3, 4],
+      note: 'Journalists follow ethical codes such as right of reply and press law, so look for a programme with writing practice or an internship.',
+      sources: ['ecctisMalaysia'],
+    },
+    afterDegree: [],
+    workAfterDiploma: {
+      label: 'Work after the diploma',
+      note: 'Junior media and content roles are possible with a diploma; many newsroom roles ask for a degree.',
+    },
+  },
+  'interior-designer': {
+    routes: {
+      foundation: { status: 'common', label: 'Foundation in Design' },
+      matriculation: {
+        status: 'check',
+        label: 'Matriculation',
+        note: 'Rarely used for design studies; check that the programme accepts it.',
+      },
+      stpm: { status: 'possible', label: 'STPM (arts subjects)' },
+      diploma: { status: 'common', label: 'Diploma in Interior Design' },
+    },
+    degree: {
+      label: 'Degree in Interior Design or Interior Architecture',
+      years: [3, 4],
+      note: 'Many programmes ask for a portfolio; check each programme.',
+      sources: ['ecctisMalaysia'],
+    },
+    afterDegree: [],
+    workAfterDiploma: {
+      label: 'Work after the diploma',
+      note: 'Junior designer and drafting roles are possible with a diploma and a portfolio.',
+    },
+  },
+  animator: {
+    routes: {
+      foundation: { status: 'common', label: 'Foundation in Creative Multimedia or Design' },
+      matriculation: {
+        status: 'check',
+        label: 'Matriculation',
+        note: 'Rarely used for creative studies; check that the programme accepts it.',
+      },
+      stpm: { status: 'possible', label: 'STPM (arts subjects)' },
+      diploma: {
+        status: 'common',
+        label: 'Diploma in 3D Modelling and Animation or Creative Multimedia',
+      },
+    },
+    degree: {
+      label: 'Degree in Animation or Visual Effects',
+      years: [3, 4],
+      note: 'A showreel or portfolio is usually part of the application; check each programme.',
+      sources: ['ecctisMalaysia'],
+    },
+    afterDegree: [],
+    workAfterDiploma: {
+      label: 'Work after the diploma',
+      note: 'Junior animation and production roles are possible with a diploma and a showreel.',
+    },
+  },
+  'food-technologist': {
+    routes: {
+      foundation: { status: 'common', label: 'Foundation in Science' },
+      matriculation: { status: 'common', label: 'Matriculation (science stream)' },
+      stpm: { status: 'common', label: 'STPM (Biology, Chemistry and Mathematics)' },
+      diploma: { status: 'possible', label: 'Diploma in a science field' },
+    },
+    degree: {
+      label: 'Degree in Food Science or Food Technology',
+      years: [3, 4],
+      note: 'Food safety (HACCP and GMP) is central to the job, so look for a programme that covers it.',
+      sources: ['ecctisMalaysia'],
+    },
+    afterDegree: [],
+    workAfterDiploma: {
+      label: 'Work after the diploma',
+      note: 'Laboratory and production assistant roles are possible with a diploma; technologist roles usually ask for a degree.',
+    },
+  },
+  chemist: {
+    routes: {
+      foundation: { status: 'common', label: 'Foundation in Science' },
+      matriculation: { status: 'common', label: 'Matriculation (science stream)' },
+      stpm: { status: 'common', label: 'STPM (Chemistry, Mathematics and Physics or Biology)' },
+      diploma: { status: 'possible', label: 'Diploma in a science field' },
+    },
+    degree: {
+      label: 'Degree in Chemistry or Industrial Chemistry',
+      years: [3, 4],
+      sources: ['ecctisMalaysia'],
+    },
+    afterDegree: [],
+    workAfterDiploma: {
+      label: 'Work after the diploma',
+      note: 'Laboratory assistant roles are possible with a diploma; chemist roles usually ask for a degree.',
+    },
+  },
+  microbiologist: {
+    routes: {
+      foundation: { status: 'common', label: 'Foundation in Science or Life Sciences' },
+      matriculation: { status: 'common', label: 'Matriculation (science stream)' },
+      stpm: { status: 'common', label: 'STPM (Biology, Chemistry and Mathematics)' },
+      diploma: { status: 'possible', label: 'Diploma in a science field' },
+    },
+    degree: {
+      label: 'Degree in Microbiology, Biotechnology or Biochemistry',
+      years: [3, 4],
+      sources: ['ecctisMalaysia'],
+    },
+    afterDegree: [],
+    workAfterDiploma: {
+      label: 'Work after the diploma',
+      note: 'Laboratory assistant roles are possible with a diploma; research roles usually ask for a degree.',
+    },
+  },
+  statistician: {
+    routes: {
+      foundation: { status: 'common', label: 'Foundation in Science' },
+      matriculation: { status: 'common', label: 'Matriculation (science stream)' },
+      stpm: { status: 'common', label: 'STPM (Mathematics and a science subject)' },
+      diploma: { status: 'possible', label: 'Diploma in a science or computing field' },
+    },
+    degree: {
+      label: 'Degree in Statistics, Mathematics or Actuarial Science',
+      years: [3, 4],
+      sources: ['ecctisMalaysia'],
+    },
+    afterDegree: [],
+    workAfterDiploma: null,
   },
 });
 

@@ -1,8 +1,24 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { beforeEach, it, expect, vi } from 'vitest';
 import { CourseDetail } from './CourseDetail';
-const fixture = vi.hoisted(() => ({ course: null }));
+const fixture = vi.hoisted(() => ({
+  course: null,
+  authenticated: true,
+  saved: false,
+  toggle: vi.fn(),
+}));
+vi.mock('@/context/useAuth', () => ({
+  useAuth: () => ({ isAuthenticated: fixture.authenticated }),
+}));
+vi.mock('@/hooks/useSavedItems', () => ({
+  useSavedItems: () => ({
+    toggle: fixture.toggle,
+    isSaved: () => fixture.saved,
+    loading: false,
+    error: null,
+  }),
+}));
 vi.mock('@/lib/supabase', () => ({
   supabase: {
     from: () => ({
@@ -15,6 +31,10 @@ vi.mock('@/lib/supabase', () => ({
   },
 }));
 beforeEach(() => {
+  fixture.authenticated = true;
+  fixture.saved = false;
+  fixture.toggle.mockReset();
+  fixture.toggle.mockResolvedValue({ error: null });
   fixture.course = {
     id: 'course-1',
     name: 'Example degree',
@@ -58,15 +78,19 @@ it('shows the official source and separate applicant routes', async () => {
     'href',
     'https://study.um.edu.my/bachelor-example'
   );
-  expect(screen.getByText(/last source check/i)).toBeInTheDocument();
+  // Only one link leaves Nexus for the university.
+  expect(
+    screen.getAllByRole('link').filter((link) => link.getAttribute('target') === '_blank')
+  ).toHaveLength(1);
+  expect(screen.getByText(/last checked/i)).toBeInTheDocument();
   expect(screen.getByRole('tab', { name: 'STPM' })).toHaveAttribute('aria-selected', 'true');
-  expect(screen.getByText('Local — STPM')).toBeInTheDocument();
+  expect(screen.getByText('Local applicants')).toBeInTheDocument();
   expect(screen.getByRole('tabpanel', { name: 'STPM' })).toHaveTextContent(
     'Local route requirement.'
   );
   fireEvent.click(screen.getByRole('tab', { name: 'Diploma' }));
   expect(screen.getByRole('tabpanel', { name: 'Diploma' })).toHaveTextContent(
-    'International — Diploma'
+    'International applicants'
   );
   expect(screen.queryByRole('tabpanel', { name: 'STPM' })).not.toBeInTheDocument();
   expect(screen.getByText('Data Analyst')).toBeInTheDocument();
@@ -119,11 +143,24 @@ it('links back to the catalogue and supports official sources beyond UM', async 
   );
   expect(screen.getAllByText('Selangor').length).toBeGreaterThan(0);
 });
-it('includes recorded subject requirements alongside the full entry guidance', async () => {
-  fixture.course.required_subject_codes = ['MATH', 'ADDMATH'];
+it('names recorded subjects instead of showing their codes', async () => {
+  fixture.course.required_subject_codes = ['MATH', 'ADD_MATH', 'UNKNOWN_CODE'];
   show();
-  expect(await screen.findByText('MATH')).toBeInTheDocument();
-  expect(screen.getByText('ADDMATH')).toBeInTheDocument();
+  expect(await screen.findByText('Mathematics')).toBeInTheDocument();
+  expect(screen.getByText('Additional Mathematics')).toBeInTheDocument();
+  expect(screen.getByText('UNKNOWN_CODE')).toBeInTheDocument();
+});
+
+it('shows career prospects without lead-in lines or list markers', async () => {
+  fixture.course.career_prospects = [
+    'Graduates are expected to work as:',
+    'a) Teachers',
+    '1. Tutors',
+  ];
+  show();
+  expect(await screen.findByText('Teachers')).toBeInTheDocument();
+  expect(screen.getByText('Tutors')).toBeInTheDocument();
+  expect(screen.queryByText(/expected to work as/)).not.toBeInTheDocument();
 });
 
 it('supports arrow keys, wrapping, Home and End in the requirement pills', async () => {
@@ -173,9 +210,9 @@ it('groups the same entry route without losing different applicant categories or
   await screen.findByRole('tab', { name: 'SPM' });
   expect(screen.getAllByRole('tab')).toHaveLength(2);
   const panel = screen.getByRole('tabpanel', { name: 'SPM' });
-  expect(panel).toHaveTextContent('Local — Academic prerequisites');
+  expect(panel).toHaveTextContent('Local applicantsAcademic prerequisites');
   expect(panel).toHaveTextContent('Additional published conditions.');
-  expect(panel).toHaveTextContent('International — Equivalent qualification');
+  expect(panel).toHaveTextContent('International applicantsEquivalent qualification');
   expect(panel).toHaveTextContent('Submit a recognised equivalent certificate.');
   fireEvent.click(screen.getByRole('tab', { name: 'IGCSE' }));
   expect(screen.getByRole('tabpanel', { name: 'IGCSE' })).toHaveTextContent(
@@ -203,15 +240,46 @@ it('uses legacy entry guidance when structured sections are malformed or empty',
 });
 
 it('keeps subject codes and the official-source warning visible while switching routes', async () => {
-  fixture.course.required_subject_codes = ['MATH', 'ADDMATH'];
+  fixture.course.required_subject_codes = ['MATH'];
   show();
   await screen.findByRole('tab', { name: 'Diploma' });
   fireEvent.click(screen.getByRole('tab', { name: 'Diploma' }));
-  expect(screen.getByText('MATH')).toBeVisible();
+  expect(screen.getByText('Mathematics')).toBeVisible();
   expect(screen.getByText(/Requirements may change/)).toBeVisible();
   const tabs = screen.getByRole('tablist', { name: 'Entry routes' });
   expect(within(tabs).getByRole('tab', { name: 'Diploma' })).toHaveAttribute(
     'aria-selected',
     'true'
   );
+});
+
+it('has a Save this button, like the scholarship page, that saves the course', async () => {
+  show();
+  const button = await screen.findByRole('button', { name: 'Save this' });
+  expect(button).toHaveAttribute('aria-pressed', 'false');
+  fireEvent.click(button);
+  await waitFor(() => expect(fixture.toggle).toHaveBeenCalledWith('course', 'course-1'));
+});
+
+it('says Saved once the course is saved', async () => {
+  fixture.saved = true;
+  show();
+  expect(await screen.findByRole('button', { name: 'Saved' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
+});
+
+it('sends a visitor who is not signed in to sign in', async () => {
+  fixture.authenticated = false;
+  show();
+  expect(await screen.findByRole('link', { name: 'Save this' })).toHaveAttribute('href', '/login');
+  expect(screen.queryByRole('button', { name: 'Save this' })).toBeNull();
+});
+
+it('reports a failed save instead of implying it worked', async () => {
+  fixture.toggle.mockResolvedValue({ error: { message: 'Connection unavailable' } });
+  show();
+  fireEvent.click(await screen.findByRole('button', { name: 'Save this' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Connection unavailable');
 });

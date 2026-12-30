@@ -2,22 +2,24 @@ import { Link } from 'react-router-dom';
 import { Icon } from '@/components/ui';
 import { getSectionReview, normaliseCareerEvidence } from '@/lib/careerEvidence';
 import { careerThemeStyle } from './careerThemes';
-export function CareerCard({ career, stop }) {
+
+/** One career in the directory, styled like a course card. */
+export function CareerCard({ career }) {
   const evidence = normaliseCareerEvidence(career);
   const overview = getSectionReview(career, 'overview');
   return (
-    <article className="career-ticket-card" style={careerThemeStyle(career.field)}>
-      <div className="career-card-top">
-        <span className="career-theme-label">
+    <article
+      className="course-browse-card career-browse-card"
+      style={careerThemeStyle(career.field)}
+    >
+      <div className="course-card-head">
+        <p className="course-card-university career-card-field">
           <i aria-hidden="true" />
           {career.field || 'Other'}
-        </span>
-        <Icon name="career" aria-hidden="true" />
+        </p>
+        <Icon name="career" className="career-card-icon" aria-hidden="true" />
       </div>
-      <p className="career-stop-label">
-        CAREER LINE{stop ? ' / ' + String(stop).padStart(2, '0') : ''}
-      </p>
-      <h2>{career.name}</h2>
+      <h3>{career.name}</h3>
       {overview ? (
         <p className="career-card-description">{career.description}</p>
       ) : (
@@ -26,33 +28,34 @@ export function CareerCard({ career, stop }) {
         </p>
       )}
       {!!evidence.references.length && (
-        <div className="career-card-interests">
-          <p>Reference interests · U.S. occupations</p>
-          <div>
-            {evidence.references.map((ref) => (
-              <span key={ref.reference_id} title={ref.name + ' — ' + ref.scope_note}>
-                {ref.mapping_kind === 'example' ? 'Example: ' : ''}
-                {ref.interest_code.split('').join(' · ')}
-              </span>
-            ))}
-          </div>
+        <div className="course-card-top" aria-label="Reference interests, U.S. occupations">
+          {evidence.references.map((ref) => (
+            <span
+              key={ref.reference_id}
+              className="course-field-tag"
+              title={ref.name + ' — ' + ref.scope_note}
+            >
+              {ref.mapping_kind === 'example' ? 'Example: ' : ''}
+              {ref.interest_code.split('').join(' · ')}
+            </span>
+          ))}
         </div>
       )}
-      <footer>
-        <span>
-          {evidence.status === 'limited'
-            ? 'Source coverage limited'
-            : overview
-              ? 'Source-informed overview'
-              : 'Review pending'}
-        </span>
+      <div className="course-card-bottom">
         <Link
           to={'/careers/' + (career.slug || career.id)}
           aria-label={'Explore ' + career.name + ' pathway'}
         >
-          Explore pathway <Icon name="arrowRight" />
+          Explore pathway <Icon name="arrowRight" className="h-4 w-4" />
         </Link>
-      </footer>
+        <span>
+          {evidence.status === 'limited'
+            ? 'Limited sources'
+            : overview
+              ? 'Source-informed'
+              : 'Review pending'}
+        </span>
+      </div>
     </article>
   );
 }

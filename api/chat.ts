@@ -9,6 +9,12 @@
  * database, and never appears in a client bundle. The browser talks to this
  * function; this function talks to Gemini.
  *
+ * Retrieval (supabase/functions/_shared/retrieval.ts): the question is
+ * embedded and matched against published scholarship and course chunks
+ * (match_knowledge_chunks, under the caller's JWT), and the top ones go into
+ * the prompt as numbered sources. If retrieval fails for any reason the chat
+ * runs exactly as before, with the original prompt.
+ *
  * The `service_role` key is NEVER used here. Every database query runs under
  * the caller's JWT (FR-SEC-05), so a flaw in user_id handling cannot expose
  * another student's data — that is vulnerability V-02.
@@ -29,6 +35,7 @@ import {
   type ChatTurn,
 } from '../supabase/functions/_shared/chat-context.js';
 import { buildContents, buildSystemPrompt } from '../supabase/functions/chat/system-prompt.js';
+import { retrieveSources } from '../supabase/functions/_shared/retrieval.js';
 import {
   extractGeminiChunk,
   isTransientGeminiStatus,
@@ -98,11 +105,17 @@ export default { async fetch(req: Request) {
       return fail(503, 'AI_UNAVAILABLE', MSG_UNAVAILABLE, 'GEMINI_API_KEY is not configured');
     }
 
+    // ---- 3. retrieval, alongside the context reads -----------------------
+    // Never rejects: on any failure it resolves to no sources.
+    const sourcesPromise = retrieveSources(client, message, {
+      apiKey: process.env.GEMINI_API_KEY as string,
+    });
+
     // ---- 4. bounded context, caller-scoped (§12.2) -----------------------
     const [profileRes, riasecRes, recsRes, strengthsRes, historyRes, savedRes] = await Promise.all([
       client
         .from('profiles')
-        .select('full_name, education_level, career_goal, target_industry')
+        .select('full_name, nickname, education_level, career_goal, target_industry')
         .eq('id', userId)
         .maybeSingle(),
       client.from('riasec_results').select('*').eq('user_id', userId).maybeSingle(),
@@ -174,8 +187,9 @@ export default { async fetch(req: Request) {
     if (insertUserError) throw insertUserError;
 
     // ---- 6. call Gemini --------------------------------------------------
+    const sources = await sourcesPromise;
     const requestBody = JSON.stringify({
-      systemInstruction: { parts: [{ text: buildSystemPrompt(context) }] },
+      systemInstruction: { parts: [{ text: buildSystemPrompt(context, sources) }] },
       contents: buildContents(history, message),
       generationConfig: {
         // Gemini 3 thinking and visible output share this allowance. Keep

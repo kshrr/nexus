@@ -24,6 +24,9 @@ const FILES = [
   '0007_seed_reference_data.sql',
   '0008_auth_consent.sql',
   '0009_seed_find_your_path.sql',
+  '0040_flexible_exam_periods.sql',
+  '0041_more_spm_subjects.sql',
+  '0042_weighted_exam_average.sql',
 ];
 
 const results = [];
@@ -138,11 +141,11 @@ await db.query(
   `insert into public.academic_results (user_id, exam_type, subject_code, grade) values
     -- MATH: A-, A-, A-  -> avg 7.00  -> boundary, strong
     ($1,'form4_final','MATH','A-'), ($1,'spm_trial','MATH','A-'), ($1,'spm_actual','MATH','A-'),
-    -- PHYSICS: A-, B+   -> avg 6.50  -> just under the threshold, average
+    -- PHYSICS: A-, B+   -> weighted (trial x3, actual x4) 6.43 -> just under the threshold, average
     ($1,'spm_trial','PHYSICS','A-'), ($1,'spm_actual','PHYSICS','B+'),
     -- CHEMISTRY: C+     -> avg 4.00  -> boundary, average
     ($1,'spm_actual','CHEMISTRY','C+'),
-    -- BIOLOGY: C+, C    -> avg 3.50  -> just under, weak
+    -- BIOLOGY: C+, C    -> weighted 3.43 -> just under, weak
     ($1,'spm_trial','BIOLOGY','C+'), ($1,'spm_actual','BIOLOGY','C'),
     -- SEJARAH: A+       -> avg 9.00  -> strong, single exam
     ($1,'spm_actual','SEJARAH','A+')`,
@@ -166,8 +169,8 @@ check(
   JSON.stringify(strengths.MATH)
 );
 check(
-  'avg 6.50 classifies as average (just below the strong threshold)',
-  strengths.PHYSICS?.strength === 'average' && strengths.PHYSICS.ap === 6.5,
+  'weighted avg 6.43 classifies as average (just below the strong threshold)',
+  strengths.PHYSICS?.strength === 'average' && strengths.PHYSICS.ap === 6.43,
   JSON.stringify(strengths.PHYSICS)
 );
 check(
@@ -176,8 +179,8 @@ check(
   JSON.stringify(strengths.CHEMISTRY)
 );
 check(
-  'avg 3.50 classifies as weak (below 4.0)',
-  strengths.BIOLOGY?.strength === 'weak' && strengths.BIOLOGY.ap === 3.5,
+  'weighted avg 3.43 classifies as weak (below 4.0)',
+  strengths.BIOLOGY?.strength === 'weak' && strengths.BIOLOGY.ap === 3.43,
   JSON.stringify(strengths.BIOLOGY)
 );
 check(
@@ -205,11 +208,11 @@ const bioAfter = (
     [S]
   )
 ).rows[0];
-// C+(4) and C(3) averaged 3.50 -> weak. Raising the actual to A+(9) gives
-// (4 + 9) / 2 = 6.50 -> average. The band must move without a manual refresh.
+// Trial C+(4, weight 3) and actual C(3, weight 4) average 3.43 -> weak. Raising the actual to
+// A+(9) gives (4 * 3 + 9 * 4) / 7 = 6.86 -> average. The band must move without a manual refresh.
 check(
-  'changing a grade re-runs the classification (AC-20): weak -> average at 6.50',
-  bioAfter?.strength === 'average' && bioAfter.ap === 6.5,
+  'changing a grade re-runs the classification (AC-20): weak -> average at 6.86',
+  bioAfter?.strength === 'average' && bioAfter.ap === 6.86,
   JSON.stringify(bioAfter)
 );
 
@@ -313,6 +316,78 @@ check(
     'text' in reasons[0],
   JSON.stringify(reasons)
 );
+
+// any examination can be recorded: presets, a named custom exam, and the average still follows the rule
+await asUser(db, S);
+await db.query(
+  `insert into public.academic_results (user_id, exam_type, exam_label, subject_code, grade) values
+    ($1,'form4_mid',null,'GEOGRAFI','B'), ($1,'custom_percubaan_negeri','Percubaan Negeri','GEOGRAFI','A')`,
+  [S]
+);
+await db.query(`select public.compute_subject_strengths()`);
+const geo = (
+  await db.query(
+    `select strength, average_points::float ap, exam_count from public.subject_strengths
+     where user_id = $1 and subject_code = 'GEOGRAFI'`,
+    [S]
+  )
+).rows[0];
+check(
+  'extra exams (form4_mid x1 + a named custom exam x2) are averaged: (5 + 2 * 8) / 3 = 7.00',
+  geo?.ap === 7 && geo.exam_count === 2 && geo.strength === 'strong',
+  JSON.stringify(geo)
+);
+
+// the latest results count most: an A+ in Form 4 mid-year against a C in SPM Actual
+await db.query(
+  `insert into public.academic_results (user_id, exam_type, subject_code, grade) values
+    ($1,'form4_mid','EKONOMI','A+'), ($1,'spm_actual','EKONOMI','C')`,
+  [S]
+);
+await db.query(`select public.compute_subject_strengths()`);
+const eko = (
+  await db.query(
+    `select strength, average_points::float ap from public.subject_strengths
+     where user_id = $1 and subject_code = 'EKONOMI'`,
+    [S]
+  )
+).rows[0];
+check(
+  'SPM Actual outweighs an early exam: (9 * 1 + 3 * 4) / 5 = 4.20 (plain mean would be 6.00)',
+  eko?.ap === 4.2 && eko.strength === 'average',
+  JSON.stringify(eko)
+);
+const { EXAM_WEIGHTS, DEFAULT_EXAM_WEIGHT } = await import('../../src/types/index.js');
+const sqlWeights = Object.fromEntries(
+  (
+    await db.query(
+      `select e, public.exam_weight(e)::int w from unnest(array['spm_actual','spm_trial','form5_mid','form4_final','form4_mid','custom_x']) e`
+    )
+  ).rows.map((r) => [r.e, r.w])
+);
+check(
+  'src/types EXAM_WEIGHTS has not drifted from SQL exam_weight()',
+  Object.entries(EXAM_WEIGHTS).every(([k, v]) => sqlWeights[k] === v) &&
+    sqlWeights.custom_x === DEFAULT_EXAM_WEIGHT,
+  JSON.stringify(sqlWeights)
+);
+let badExam = false;
+try {
+  await db.query(
+    `insert into public.academic_results (user_id, exam_type, subject_code, grade)
+     values ($1,'Not A Key!','EKONOMI','A')`,
+    [S]
+  );
+} catch {
+  badExam = true;
+}
+check('an exam key that is not a short lowercase identifier is rejected', badExam);
+
+const extra = await db.query(
+  `select count(*)::int c from public.subjects
+   where code in ('PJPK','AL_SYARIAH','USUL_DIN','TASAWWUR','AL_QURAN_SUNNAH','KESUSASTERAAN_MELAYU','LITERATURE_ENGLISH')`
+);
+check('religious-stream and school subjects from report cards are seeded (0041)', extra.rows[0].c === 7);
 
 // public reference data stays readable for the catalog lookups
 await asUser(db, T);
