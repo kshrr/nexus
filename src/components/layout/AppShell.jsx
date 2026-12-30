@@ -21,6 +21,7 @@ export function AppShell() {
   const isCareerCatalogue = pathname === '/careers';
   const ownsBreadcrumbs =
     pathname === '/find-your-path' || pathname === '/profile' || pathname === '/profile-setup';
+  const isHub = pathname === '/find-your-path';
   const isStation = pathname === '/profile' || pathname === '/profile-setup';
   const isJourney =
     pathname === '/find-your-path' ||
@@ -28,7 +29,7 @@ export function AppShell() {
     pathname === '/recommendations';
   return (
     <div
-      className={`site-app-shell min-h-screen flex flex-col bg-paper${pathname === '/dashboard' ? ' rail-dashboard-shell' : ''}${isJourney || isStation ? ' station-page' : ''}`}
+      className={`site-app-shell min-h-screen flex flex-col bg-paper${pathname === '/dashboard' ? ' rail-dashboard-shell' : ''}${isJourney || isStation || pathname === '/dashboard' || pathname === '/saved' ? ' station-page' : ''}${isHub ? ' course-hero-page' : ''}`}
     >
       <a
         href="#main"
@@ -45,12 +46,12 @@ export function AppShell() {
           <main
             id="main"
             className={
-              isCareerCatalogue
+              isCareerCatalogue || isHub
                 ? 'flex-1 min-w-0 pb-24 lg:pb-12'
                 : 'flex-1 px-4 pb-24 pt-6 md:px-8 md:pt-8 lg:pb-12 lg:pt-10'
             }
           >
-            <div className={isCareerCatalogue ? 'min-w-0' : 'mx-auto max-w-6xl'}>
+            <div className={isCareerCatalogue || isHub ? 'min-w-0' : 'mx-auto max-w-6xl'}>
               {isJourney ? (
                 <JourneyLayout>
                   <Outlet />

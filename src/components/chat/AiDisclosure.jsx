@@ -15,29 +15,20 @@ import { cn } from '@/lib/cn';
 export function AiDisclosure({ variant, onDismiss, className }) {
   if (variant === 'header') {
     return (
-      <p className={cn('text-caption text-ink-500', className)}>AI assistant · can make mistakes</p>
+      <p className={cn('nx-disclosure-header', className)}>AI assistant · can make mistakes</p>
     );
   }
 
   if (variant === 'firstSession') {
     return (
-      <div
-        className={cn(
-          'rounded-card border-l-4 border-slate-600 bg-slate-100 p-3 text-body-sm text-ink-900',
-          className
-        )}
-      >
+      <div className={cn('nx-notice', className)}>
         <p>
           This assistant uses AI to answer questions about your profile and Malaysian education. It
           can be wrong. Always check scholarship details on the provider&rsquo;s official site
           before applying.
         </p>
         {onDismiss && (
-          <button
-            type="button"
-            onClick={onDismiss}
-            className="mt-2 text-body-sm text-pine-700 underline"
-          >
+          <button type="button" onClick={onDismiss} className="nx-notice-button">
             Got it
           </button>
         )}
@@ -46,7 +37,7 @@ export function AiDisclosure({ variant, onDismiss, className }) {
   }
 
   return (
-    <p className={cn('mt-2 text-caption text-ink-500', className)}>
+    <p className={cn('nx-disclosure-inline', className)}>
       Check the provider&rsquo;s page for the final word.
     </p>
   );

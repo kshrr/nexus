@@ -29,34 +29,34 @@ export function ContextDisclosure({ summary, loading }) {
   if (summary?.savedCount) facts.push(`${summary.savedCount} saved items`);
 
   return (
-    <div className="border-b border-ink-300 bg-ink-100/60">
+    <div className="nx-context">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between px-4 py-2 text-left text-caption text-ink-700 hover:text-ink-900"
+        className="nx-context-toggle"
       >
         <span>What I know about you</span>
         <span aria-hidden="true">{open ? '▴' : '▾'}</span>
       </button>
 
       {open && (
-        <div className="px-4 pb-3">
+        <div className="nx-context-body">
           {loading ? (
-            <p className="text-body-sm text-ink-500">Checking…</p>
+            <p>Checking…</p>
           ) : facts.length === 0 ? (
-            <p className="text-body-sm text-ink-700">
+            <p>
               Nothing yet. Complete your profile and the interest assessment and I&rsquo;ll be able
               to tailor answers to you.
             </p>
           ) : (
             <>
-              <ul className="flex flex-col gap-1 text-body-sm text-ink-900">
+              <ul>
                 {facts.map((f) => (
                   <li key={f}>· {f}</li>
                 ))}
               </ul>
-              <p className="mt-2 text-caption text-ink-500">
+              <p className="nx-muted">
                 That is all that is sent. Your email, full name and individual grades never are.
               </p>
             </>

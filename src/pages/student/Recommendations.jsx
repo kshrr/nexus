@@ -3,9 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { Alert, Button, EmptyState, Skeleton } from '@/components/ui';
 import { RailPageHeader } from '@/components/journey/RailPageHeader';
 import { RailTabs } from '@/components/journey/RailTabs';
-import { RailPagination } from '@/components/journey/RailPagination';
 import { RailRecommendationCard } from '@/components/recommendations/RailRecommendationCard';
 import { RailScholarshipPanel } from '@/components/recommendations/RailScholarshipPanel';
+import { PortfolioDialog } from '@/components/recommendations/PortfolioDialog';
+import { downloadPortfolio } from '@/lib/portfolioDownload';
 import {
   RecommendationExplanation,
   DegradedModeNotice,
@@ -14,7 +15,6 @@ import { useRecommendations } from '@/hooks/useRecommendations';
 import { useRiasecResult } from '@/hooks/useRiasec';
 import { useSubjectStrengths } from '@/hooks/useSubjectStrengths';
 import { useAcademicResults } from '@/hooks/useAcademicResults';
-import { useSubjects } from '@/hooks/useSubjects';
 import { formatDate } from '@/lib/format';
 import { useAuth } from '@/context/useAuth';
 
@@ -38,16 +38,14 @@ export function Recommendations() {
   const { strengths, loading: loadingStrengths } = useSubjectStrengths();
   const {
     grades: academicGrades,
+    examLabels,
     loading: loadingGrades,
     error: gradesError,
   } = useAcademicResults();
-  const { subjects, loading: loadingSubjects, error: subjectsError } = useSubjects();
   const [active, setActive] = useState('careers');
-  const [pages, setPages] = useState({ careers: 1, courses: 1 });
   const [scholarshipsVisited, setScholarshipsVisited] = useState(false);
   const [matchRevision, setMatchRevision] = useState(0);
-  const [downloading, setDownloading] = useState(false);
-  const [downloadError, setDownloadError] = useState(false);
+  const [portfolioOpen, setPortfolioOpen] = useState(false);
   const tabsId = useId();
   const careerRows = [
     ...careers.filter((rec) => rec.detail).map((rec) => ({ rec, secondary: false })),
@@ -74,13 +72,10 @@ export function Recommendations() {
         riasec && (
           <div className="rail-recommendation-actions">
             <Button
-              disabled={
-                generating || loadingStrengths || loadingGrades || loadingSubjects || !hasResults
-              }
-              loading={downloading}
-              onClick={downloadSummary}
+              disabled={generating || loadingStrengths || loadingGrades || !hasResults}
+              onClick={() => setPortfolioOpen(true)}
             >
-              Download summary
+              Download portfolio
             </Button>
             <Button variant="secondary" onClick={regenerateConnections} loading={generating}>
               {hasResults ? 'Regenerate' : 'Generate'}
@@ -115,8 +110,6 @@ export function Recommendations() {
       </div>
     );
   const rows = active === 'careers' ? careerRows : courseRows;
-  const totalPages = Math.max(1, Math.ceil(rows.length / 4));
-  const currentPage = Math.min(pages[active] ?? 1, totalPages);
   function changeTab(id) {
     setActive(id);
     if (id === 'scholarships') setScholarshipsVisited(true);
@@ -127,38 +120,32 @@ export function Recommendations() {
     // after successful persistence, even if the scholarship tab is hidden.
     if (!outcome?.error) setMatchRevision((revision) => revision + 1);
   }
-  async function downloadSummary() {
-    setDownloading(true);
-    setDownloadError(false);
-    try {
-      const { createCounselorSummaryPdf } = await import('@/lib/counselorSummary');
-      createCounselorSummaryPdf({
+  function buildPortfolio(extras) {
+    return downloadPortfolio(
+      {
         profile,
         riasec,
         strengths,
         academicGrades: gradesError ? {} : academicGrades,
+        examLabels,
         academicResultsUnavailable: Boolean(gradesError),
-        subjects: subjectsError ? [] : subjects,
         careers,
         secondaryCareers,
         courses,
         generatedAt,
-      }).save('nexus-recommendations-summary.pdf');
-    } catch {
-      setDownloadError(true);
-    } finally {
-      setDownloading(false);
-    }
+      },
+      extras
+    );
   }
 
   return (
     <div className="rail-journey-page rail-recommendations-page">
       {heading}
-      {downloadError && (
-        <Alert variant="error" title="We couldn’t download your summary" className="mb-4">
-          Please try again.
-        </Alert>
-      )}
+      <PortfolioDialog
+        open={portfolioOpen}
+        onClose={() => setPortfolioOpen(false)}
+        onGenerate={buildPortfolio}
+      />
       {error && (
         <Alert variant="error" title="We couldn’t generate recommendations" className="mb-4">
           {error.message}
@@ -185,19 +172,26 @@ export function Recommendations() {
             <span>{rows.length} connections</span>
           </div>
           {hasResults && (
-            <details className="rail-overview-disclosure">
-              <summary>How Nexus chose these connections</summary>
+            <div className="rail-overview-disclosure">
+              <p className="rail-overview-title">How Nexus chose these connections</p>
               <RecommendationExplanation
                 hollandCode={riasec.holland_code}
                 strengths={strengths}
                 degradedMode={degradedMode}
               />
-            </details>
+            </div>
           )}
           {active === 'careers' && secondaryCareers.length > 0 && (
             <p className="rail-inline-note">
               “Interest overlap” cards use shared RIASEC letters, not academic rules. They are
               separate from rule-based matches.
+            </p>
+          )}
+          {active === 'courses' && courseRows.length > 0 && (
+            <p className="rail-inline-note">
+              Courses are matched on your interests and on your results, with later exams counting
+              most. The ticks show what you meet; always check each course’s official entry
+              requirements.
             </p>
           )}
           {generating && (
@@ -208,7 +202,7 @@ export function Recommendations() {
           {rows.length ? (
             <>
               <div className="rail-recommendation-grid">
-                {rows.slice((currentPage - 1) * 4, currentPage * 4).map((row, index) => (
+                {rows.map((row, index) => (
                   <RailRecommendationCard
                     key={
                       active === 'careers'
@@ -218,16 +212,10 @@ export function Recommendations() {
                     recommendation={active === 'careers' ? row.rec : row}
                     secondary={active === 'careers' && row.secondary}
                     type={active === 'careers' ? 'career' : 'course'}
-                    rank={(currentPage - 1) * 4 + index + 1}
+                    rank={index + 1}
                   />
                 ))}
               </div>
-              <RailPagination
-                page={currentPage}
-                pages={totalPages}
-                onChange={(page) => setPages((previous) => ({ ...previous, [active]: page }))}
-                label={`${active} recommendation pages`}
-              />
             </>
           ) : (
             <EmptyState

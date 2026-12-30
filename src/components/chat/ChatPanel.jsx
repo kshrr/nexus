@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Alert, Button, Spinner } from '@/components/ui';
+import { Alert, Icon, Spinner } from '@/components/ui';
 import { useChat, useChatContextSummary } from '@/hooks/useChat';
 import { useAuth } from '@/context/useAuth';
 import { MAX_MESSAGE_LENGTH } from '@/config/policy';
@@ -9,6 +9,9 @@ import { GUEST_FAQ, guestAnswerFor } from '@/lib/chatGuestFaq';
 import { AiDisclosure } from './AiDisclosure';
 import { ContextDisclosure } from './ContextDisclosure';
 import { MessageList } from './MessageList';
+import { NexusMark } from './NexusMark';
+import { displayName } from '@/lib/format';
+import '@/styles/chat-theme.css';
 import { SuggestedQuestions } from './SuggestedQuestions';
 
 const FIRST_SESSION_KEY = 'nexus.chat.noticeSeen';
@@ -20,9 +23,6 @@ const FIRST_SESSION_KEY = 'nexus.chat.noticeSeen';
  */
 export const SIGN_IN_REPLY =
   'To answer your own questions, I need to know a little about you. Please sign in or create a free Nexus account, then I can tailor my advice to your interests, results and recommendations. Until then, you can tap any of the questions about Nexus below.';
-
-const LINK_BASE =
-  'inline-flex h-10 items-center justify-center rounded-pill px-4 text-body-sm font-semibold transition-all duration-200';
 
 /**
  * The chat panel (FR-CHAT-02, ui-spec §8.3).
@@ -123,7 +123,7 @@ export function ChatPanel({ open, onClose }) {
     ask(text);
   };
 
-  const firstName = (profile?.full_name ?? '').trim().split(/\s+/)[0];
+  const firstName = displayName(profile);
   const overLimit = input.length > MAX_MESSAGE_LENGTH;
 
   return (
@@ -132,20 +132,16 @@ export function ChatPanel({ open, onClose }) {
       role="dialog"
       aria-modal="false"
       aria-label="Nexus advisor"
-      className="fixed inset-0 z-40 flex flex-col bg-paper shadow-panel md:inset-y-4 md:left-auto md:right-4 md:w-[420px] md:rounded-modal"
+      className="nx-chat"
     >
       {/* header ------------------------------------------------------- */}
-      <header className="flex items-start justify-between rounded-t-modal bg-pine-900 px-5 py-4 text-white">
-        <div>
-          <h2 className="text-h3 font-serif text-white">Nexus advisor</h2>
+      <header className="nx-header">
+        <NexusMark className="is-large" />
+        <div className="nx-header-copy">
+          <h2>Nexus advisor</h2>
           <AiDisclosure variant="header" />
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close the advisor"
-          className="rounded-pill px-2 py-1 text-pine-100 hover:bg-pine-700 hover:text-white"
-        >
+        <button type="button" onClick={onClose} aria-label="Close the advisor" className="nx-close">
           ✕
         </button>
       </header>
@@ -153,24 +149,22 @@ export function ChatPanel({ open, onClose }) {
       {!isGuest && <ContextDisclosure summary={summary} loading={loadingSummary} />}
 
       {/* conversation ------------------------------------------------- */}
-      <div className="flex-1 overflow-y-auto px-4 py-4">
-        {!noticeSeen && (
-          <AiDisclosure variant="firstSession" onDismiss={dismissNotice} className="mb-4" />
-        )}
+      <div className="nx-body">
+        {!noticeSeen && <AiDisclosure variant="firstSession" onDismiss={dismissNotice} />}
 
         {loadingHistory ? (
-          <div className="flex items-center gap-2 text-body-sm text-ink-500">
+          <div className="nx-loading">
             <Spinner size="sm" /> Loading your conversation…
           </div>
         ) : (
           <>
             {!hasHistory && isGuest && (
-              <div className="mb-4">
-                <p className="text-body text-ink-900">
+              <div className="nx-welcome">
+                <p>
                   Hi! I can tell you about Nexus and how to use it. Tap a question below to get
                   started.
                 </p>
-                <p className="mt-2 text-body-sm text-ink-700">
+                <p className="nx-muted">
                   Want advice about your own interests, results or recommendations? Sign in and I
                   can tailor my answers to you.
                 </p>
@@ -178,43 +172,44 @@ export function ChatPanel({ open, onClose }) {
             )}
 
             {!hasHistory && !isGuest && (
-              <div className="mb-4">
-                <p className="text-body text-ink-900">
+              <div className="nx-welcome">
+                <p>
                   Hi{firstName ? ` ${firstName}` : ''}. I can explain your recommendations, help you
                   make sense of your interest profile, or answer questions about Malaysian
                   education.
                 </p>
-                <p className="mt-2 text-body-sm text-ink-500">
+                <p className="nx-muted">
                   For scholarship details, deadlines and entry requirements I&rsquo;ll point you to
                   the stored records rather than answer from memory — those need to be right.
                 </p>
               </div>
             )}
 
-            <MessageList messages={messages} streaming={streaming} />
+            <MessageList
+              messages={messages}
+              streaming={streaming}
+              signedIn={!isGuest}
+              onNavigate={onClose}
+            />
 
             {showSignIn && (
-              <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Sign in to chat">
+              <div className="nx-signin" role="group" aria-label="Sign in to chat">
                 <Link
                   to="/login"
                   state={{ from: location }}
                   onClick={onClose}
-                  className={`${LINK_BASE} bg-pine-700 text-white hover:bg-pine-900`}
+                  className="nx-button"
                 >
                   Sign in
                 </Link>
-                <Link
-                  to="/register"
-                  onClick={onClose}
-                  className={`${LINK_BASE} border border-ink-300 bg-surface text-ink-900 hover:border-pine-300 hover:bg-pine-50`}
-                >
+                <Link to="/register" onClick={onClose} className="nx-button is-light">
                   Create account
                 </Link>
               </div>
             )}
 
             {isGuest && guestQuestions.length > 0 && (
-              <div className="mt-4">
+              <div>
                 <SuggestedQuestions
                   questions={guestQuestions}
                   label={hasHistory ? 'More about Nexus:' : 'Questions about Nexus:'}
@@ -224,7 +219,7 @@ export function ChatPanel({ open, onClose }) {
             )}
 
             {!isGuest && !hasHistory && !streaming && (
-              <div className="mt-4">
+              <div>
                 <SuggestedQuestions summary={summary} disabled={streaming} onSelect={ask} />
               </div>
             )}
@@ -232,22 +227,20 @@ export function ChatPanel({ open, onClose }) {
         )}
 
         {error && (
-          <Alert variant="error" className="mt-4">
+          <Alert variant="error" className="nx-error">
             {error.message}
             {/* Operator-facing cause, development builds only — the student
                 always sees the specified wording above and nothing else. */}
             {import.meta.env.DEV && error.detail && (
-              <span className="mt-2 block break-words font-mono text-caption text-ink-500">
-                dev: {error.detail}
-              </span>
+              <span className="nx-dev">dev: {error.detail}</span>
             )}
           </Alert>
         )}
       </div>
 
       {/* composer ----------------------------------------------------- */}
-      <form onSubmit={submit} className="border-t border-pine-100 bg-surface p-4 md:rounded-b-modal">
-        <div className="flex items-end gap-2">
+      <form onSubmit={submit} className="nx-composer">
+        <div className="nx-composer-row">
           <label htmlFor="chat-input" className="sr-only">
             Ask a question
           </label>
@@ -264,20 +257,24 @@ export function ChatPanel({ open, onClose }) {
             maxLength={MAX_MESSAGE_LENGTH + 100}
             aria-describedby={overLimit ? 'chat-limit' : undefined}
             aria-invalid={overLimit || undefined}
-            className="max-h-32 min-h-10 flex-1 resize-y rounded-input border border-ink-300 bg-surface px-3 py-2 text-body-sm text-ink-900 focus:border-pine-700 focus:outline-none focus:ring-[3px] focus:ring-pine-100"
           />
           {streaming ? (
-            <Button type="button" variant="secondary" onClick={stop}>
-              Stop
-            </Button>
+            <button type="button" className="nx-send is-stop" onClick={stop} aria-label="Stop">
+              <span aria-hidden="true" />
+            </button>
           ) : (
-            <Button type="submit" disabled={!input.trim() || overLimit}>
-              Send
-            </Button>
+            <button
+              type="submit"
+              className="nx-send"
+              disabled={!input.trim() || overLimit}
+              aria-label="Send"
+            >
+              <Icon name="arrowRight" className="h-5 w-5" />
+            </button>
           )}
         </div>
         {overLimit && (
-          <p id="chat-limit" role="alert" className="mt-1.5 text-body-sm text-rust-600">
+          <p id="chat-limit" role="alert" className="nx-limit">
             Keep your question under {MAX_MESSAGE_LENGTH} characters — that&rsquo;s{' '}
             {input.length - MAX_MESSAGE_LENGTH} too many.
           </p>

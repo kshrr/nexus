@@ -42,3 +42,34 @@ it('does not present a pending cached description or code as sourced', () => {
   expect(screen.queryByText('Unsupported legacy promise')).not.toBeInTheDocument();
   expect(screen.queryByText(/IRC/)).not.toBeInTheDocument();
 });
+it('shows a course fit as interests plus results, with what is met and what is missing', () => {
+  render(
+    <MemoryRouter>
+      <RailRecommendationCard
+        type="course"
+        rank={1}
+        recommendation={{
+          target_id: 'course-1',
+          rule_id: 'COURSE-FIT',
+          match_score: 81,
+          reasons: [
+            { condition: 'riasec_letter', satisfied: true, text: 'Interests: you share I and C' },
+            { condition: 'subject_strength', satisfied: true, text: 'Mathematics: B+ (aim for B)' },
+            { condition: 'subject_strength', satisfied: false, text: 'Physics: C (aim for C+)' },
+          ],
+          detail: {
+            id: 'course-1',
+            name: 'Bachelor of Computer Science',
+            field_of_study: 'Computer Science',
+            university_name: 'Universiti Malaya',
+          },
+        }}
+      />
+    </MemoryRouter>
+  );
+  expect(screen.getByText(/INTERESTS \+ RESULTS/)).toBeInTheDocument();
+  expect(screen.getByText('81%')).toBeInTheDocument();
+  expect(screen.getByText(/Interests: you share I and C/)).toBeVisible();
+  expect(screen.getByText(/Physics: C/)).toBeVisible();
+  expect(screen.getByText(/1 condition not yet met/)).toBeVisible();
+});

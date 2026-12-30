@@ -15,9 +15,15 @@ route, a bold route name followed by its requirement lines, kept verbatim. Only
 an "English Language Requirement" cell marked "For International Students only"
 is stored as International; mixed cells (e.g. "Specific Requirements" that also
 carry a local Mathematics note) stay Local with their wording intact.
+
+Addresses: since December 2026 the sitemap lists pages on www. under /index.php/,
+and the two Sunway foundations dropped "sunway-" from their slugs. The original
+addresses still work (the foundations redirect), so every form is mapped back to
+the original one. It is the published source link and the source of the programme
+key, so the same programme keeps its record instead of being added again.
 """
 import re
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
 from scraper.course_adapter import ProgrammeReference, SourceFailure
 from scraper.course_sources import get_source
 from scraper.public_http import FetchError
@@ -27,6 +33,16 @@ SITEMAP = 'https://sunwaycollege.edu.my/sitemap.xml'
 LOCAL, INTERNATIONAL = 'Local', 'International'
 INTERNATIONAL_ONLY = re.compile(r'For International Students only', re.I)
 DURATION = re.compile(r'^(?:(\d+(?:\.5)?)\s*Years?)?\s*(?:(?:and\s*)?(\d+)\s*Months?)?$', re.I)
+
+
+def original_address(url):
+    """The address a page had before the December 2026 change; other URLs are returned as they are."""
+    parts = urlsplit(url)
+    if parts.netloc.lower() not in ('sunwaycollege.edu.my', 'www.sunwaycollege.edu.my'):
+        return url
+    path = re.sub(r'^/index\.php(?=/)', '', parts.path)
+    path = re.sub(r'(/pre-university-foundation/)(?=foundation-in-)', r'\1sunway-', path)
+    return urlunsplit((parts.scheme, 'sunwaycollege.edu.my', path, parts.query, parts.fragment))
 
 
 def level_for(path):
@@ -85,7 +101,16 @@ def duration_months_from(text):
 
 class SunwayCollegeCourseAdapter:
     source = 'sunway_college'
-    canonical_url = get_source('sunway_college').canonical_url
+
+    @staticmethod
+    def canonical_url(raw, base=None):
+        # Only the spelling changes here; the registered origin and path rules still decide.
+        if isinstance(raw, str):
+            try:
+                raw, base = original_address(urljoin(base or '', raw)), None
+            except ValueError:
+                pass  # malformed: rejected below
+        return get_source('sunway_college').canonical_url(raw, base)
 
     def discover(self, fetch):
         doc = fetch(SITEMAP, 'xml')

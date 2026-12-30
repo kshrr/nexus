@@ -49,7 +49,7 @@ describe('Register (FR01)', () => {
     setup();
     await user.type(screen.getByLabelText(/full name/i), 'Kauthar');
     await user.type(screen.getByLabelText(/email/i), 'k@example.com');
-    await user.type(screen.getByLabelText(/^password/i), 'nexus2026');
+    await user.type(screen.getByLabelText(/^password/i), 'Nexus#2026');
     await user.click(screen.getByRole('button', { name: /create account/i }));
     expect(signUp).not.toHaveBeenCalled();
     expect(await screen.findByText(/you need to agree/i)).toBeInTheDocument();
@@ -60,7 +60,7 @@ describe('Register (FR01)', () => {
     setup();
     await user.type(screen.getByLabelText(/full name/i), 'Kauthar Mohd Suhair');
     await user.type(screen.getByLabelText(/email/i), 'kauthar@example.com');
-    await user.type(screen.getByLabelText(/^password/i), 'nexus2026');
+    await user.type(screen.getByLabelText(/^password/i), 'Nexus#2026');
     await user.click(screen.getByLabelText(/privacy notice/i));
     await user.click(screen.getByRole('button', { name: /create account/i }));
 
@@ -68,7 +68,7 @@ describe('Register (FR01)', () => {
     const payload = signUp.mock.calls[0][0];
     expect(payload).toMatchObject({
       email: 'kauthar@example.com',
-      password: 'nexus2026',
+      password: 'Nexus#2026',
       fullName: 'Kauthar Mohd Suhair',
     });
     expect(payload.consentVersion).toBeTruthy();
@@ -81,7 +81,7 @@ describe('Register (FR01)', () => {
     setup();
     await user.type(screen.getByLabelText(/full name/i), 'Kauthar');
     await user.type(screen.getByLabelText(/email/i), 'dupe@example.com');
-    await user.type(screen.getByLabelText(/^password/i), 'nexus2026');
+    await user.type(screen.getByLabelText(/^password/i), 'Nexus#2026');
     await user.click(screen.getByLabelText(/privacy notice/i));
     await user.click(screen.getByRole('button', { name: /create account/i }));
     expect(

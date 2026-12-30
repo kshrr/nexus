@@ -57,6 +57,7 @@ from bs4 import BeautifulSoup
 
 from ..models import ScrapedCriterion, ScrapedScholarship
 from ..parsers.base import BaseParser
+from ..parsers.sections import from_labelled
 from ..parsers.keywords import match_fields, match_levels
 from ..sanitise import clean_text
 
@@ -200,6 +201,13 @@ class MaraParser(BaseParser):
             field_of_study=match_fields(" ".join(others)),
         )
         record.criteria = self._criteria(terms, others)
+        record.detail_sections = from_labelled(
+            {
+                "About this programme": intro,
+                "Terms of application": terms,
+                "Others": others,
+            }
+        )
         return record
 
     def _criteria(self, terms: list[str], others: list[str]) -> list[ScrapedCriterion]:

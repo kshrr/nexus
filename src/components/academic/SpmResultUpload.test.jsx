@@ -23,7 +23,9 @@ describe('SpmResultUpload', () => {
     });
     const onDetected = vi.fn();
     render(<SpmResultUpload subjects={SUBJECTS} onDetected={onDetected} recognise={recognise} />);
-    expect(screen.getByText(/read on this device and is not uploaded or stored/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/read on this device and is not uploaded or stored/i)
+    ).toBeInTheDocument();
     choose(photo());
     await screen.findByText(/Found 2 subjects/);
     expect(onDetected).toHaveBeenCalledWith([
@@ -45,7 +47,10 @@ describe('SpmResultUpload', () => {
 
   it('says so when nothing could be read, and when OCR fails', async () => {
     const onDetected = vi.fn();
-    const recognise = vi.fn().mockResolvedValueOnce('blurry nothing').mockRejectedValueOnce(new Error('x'));
+    const recognise = vi
+      .fn()
+      .mockResolvedValueOnce('blurry nothing')
+      .mockRejectedValueOnce(new Error('x'));
     render(<SpmResultUpload subjects={SUBJECTS} onDetected={onDetected} recognise={recognise} />);
     choose(photo());
     await screen.findByText(/couldn’t find any subject grades/);
@@ -57,14 +62,10 @@ describe('SpmResultUpload', () => {
 
 describe('mergeDetectedGrades', () => {
   it('adds new subjects and fills only the SPM actual column', () => {
-    const merged = mergeDetectedGrades(
-      ['BM'],
-      { BM: { form4_final: 'B', spm_actual: 'C' } },
-      [
-        { code: 'BM', grade: 'A' },
-        { code: 'MATH', grade: 'B+' },
-      ]
-    );
+    const merged = mergeDetectedGrades(['BM'], { BM: { form4_final: 'B', spm_actual: 'C' } }, [
+      { code: 'BM', grade: 'A' },
+      { code: 'MATH', grade: 'B+' },
+    ]);
     expect(merged.selectedCodes).toEqual(['BM', 'MATH']);
     expect(merged.grades).toEqual({
       BM: { form4_final: 'B', spm_actual: 'A' },

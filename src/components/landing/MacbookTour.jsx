@@ -1,7 +1,5 @@
 import { useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { m, useMotionValueEvent, useReducedMotion, useScroll } from 'motion/react';
-import { Icon } from '@/components/ui';
 import { universities } from '@/components/landing/universityLogos';
 
 const ease = [0.22, 1, 0.36, 1];
@@ -15,8 +13,6 @@ const tourSteps = [
     id: 'account',
     title: 'Create your account',
     line: 'Sign up, verify, add a short profile.',
-    to: '/register',
-    action: 'Create an account',
     path: 'nexus.my/register',
     tab: null,
   },
@@ -24,8 +20,6 @@ const tourSteps = [
     id: 'interests',
     title: 'Discover your interests',
     line: '36 questions. No wrong answers.',
-    to: '/find-your-path/assessment',
-    action: 'Find my interests',
     path: 'nexus.my/find-your-path',
     tab: 'Find Your Path',
   },
@@ -33,8 +27,6 @@ const tourSteps = [
     id: 'strengths',
     title: 'Connect your strengths',
     line: 'Add SPM grades. See your best subjects.',
-    to: '/find-your-path/academic',
-    action: 'Explore my strengths',
     path: 'nexus.my/find-your-path/academic',
     tab: 'Find Your Path',
   },
@@ -42,8 +34,6 @@ const tourSteps = [
     id: 'courses',
     title: 'Explore your courses',
     line: 'Ranked for you, with reasons.',
-    to: '/recommendations',
-    action: 'See recommendations',
     path: 'nexus.my/recommendations',
     tab: 'Courses',
   },
@@ -51,8 +41,6 @@ const tourSteps = [
     id: 'careers',
     title: 'See where it leads',
     line: 'A roadmap from study to work.',
-    to: '/careers',
-    action: 'Explore careers',
     path: 'nexus.my/careers',
     tab: 'Careers',
   },
@@ -60,8 +48,6 @@ const tourSteps = [
     id: 'scholarships',
     title: 'Find your funding',
     line: 'Check requirements. Save and track.',
-    to: '/scholarships',
-    action: 'Browse scholarships',
     path: 'nexus.my/scholarships',
     tab: 'Scholarships',
   },
@@ -399,9 +385,6 @@ export function MacbookTour() {
                 </li>
               ))}
             </ol>
-            <Link to={step.to} className="st-stoplink">
-              {step.action} <Icon name="arrowRight" className="h-4 w-4" />
-            </Link>
           </div>
           <Laptop step={step} />
         </div>

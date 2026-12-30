@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { LazyMotion, domAnimation } from 'motion/react';
 import { Arrival, Hero, InformationDesk } from '@/components/landing/StationSections';
 import { Facilities } from '@/components/landing/FacilitySlider';
+import { ScrollCue } from '@/components/landing/ScrollCue';
 import { StatsBand } from '@/components/landing/StatsBand';
 import { MacbookTour } from '@/components/landing/MacbookTour';
 import { UniversityExplorer } from '@/components/landing/UniversityExplorer';
@@ -27,6 +28,7 @@ export function Landing() {
         <Facilities />
         <InformationDesk />
         <Arrival />
+        <ScrollCue />
       </div>
     </LazyMotion>
   );

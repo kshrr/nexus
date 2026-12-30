@@ -41,7 +41,7 @@ export function RiasecRadarChart({ scores }) {
     <div className="h-72 w-full sm:h-80" aria-hidden="true">
       <ResponsiveContainer width="100%" height="100%">
         <RadarChart data={data} outerRadius="72%">
-          <PolarGrid stroke="#8DB7A4" strokeWidth={0.7} />
+          <PolarGrid stroke="#f26a21" strokeWidth={0.7} />
           <PolarAngleAxis
             dataKey="label"
             tick={{ fill: '#4A423A', fontSize: 11 }}
@@ -55,9 +55,9 @@ export function RiasecRadarChart({ scores }) {
           />
           <Radar
             dataKey="score"
-            stroke="#1F4438"
+            stroke="#0a2342"
             strokeWidth={2}
-            fill="#1F4438"
+            fill="#0a2342"
             fillOpacity={0.24}
             isAnimationActive={animate}
             animationDuration={600}

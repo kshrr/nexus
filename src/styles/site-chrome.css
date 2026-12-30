@@ -16,13 +16,13 @@ header.nexus-public-header.is-scrolled {
 }
 header.nexus-public-header .public-header-inner,
 header.nexus-public-header.is-scrolled .public-header-inner {
-  min-height: 84px;
+  min-height: 74px;
   grid-template-columns: auto 1fr auto;
   gap: 24px;
 }
 header.nexus-public-header .public-primary-nav {
   justify-content: center;
-  gap: 26px;
+  gap: 45px;
 }
 header.nexus-public-header .public-header-actions {
   gap: 16px;

@@ -1,7 +1,11 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { reviewedCareer } from '@/test/fixtures/careerEvidence';
-const f = vi.hoisted(() => ({ read: vi.fn(), projection: '', user: { id: 'student' } }));
+const f = vi.hoisted(() => ({
+  read: vi.fn(),
+  projection: '',
+  user: { id: 'student' },
+}));
 vi.mock('@/context/useAuth', () => ({ useAuth: () => ({ user: f.user }) }));
 vi.mock('@/config/env', () => ({ config: { isConfigured: true } }));
 vi.mock('@/lib/supabase', () => ({

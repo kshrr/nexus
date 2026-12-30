@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Select, Button } from '@/components/ui';
-import { EXAM_TYPES, EXAM_TYPE_LABELS, GRADES } from '@/types';
+import { EXAM_TYPES, GRADES } from '@/types';
+import { examLabel } from '@/lib/academicAverage';
 import { pluralise } from '@/lib/format';
 
 /**
@@ -12,6 +13,8 @@ import { pluralise } from '@/lib/format';
  * State is fully controlled by the parent:
  * @param {{
  *   examTypes?: string[],
+ *   examLabels?: Record<string, string>,
+ *   onRemoveExam?: (examType: string) => void,
  *   subjects: { code: string, name: string }[],
  *   selectedCodes: string[],
  *   grades: Record<string, Partial<Record<string, string>>>,
@@ -22,6 +25,8 @@ import { pluralise } from '@/lib/format';
  */
 export function GradeEntryTable({
   examTypes = EXAM_TYPES,
+  examLabels = {},
+  onRemoveExam,
   subjects,
   selectedCodes,
   grades,
@@ -47,27 +52,32 @@ export function GradeEntryTable({
     setToAdd('');
   }
 
+  const addSubject = (
+    <div className="rail-add-subject">
+      <Select
+        label={selectedCodes.length ? 'Add another subject' : 'Add a subject'}
+        className="min-w-0 flex-1"
+        placeholder={available.length ? 'Choose a subject…' : 'All subjects added'}
+        value={toAdd}
+        options={available.map((s) => ({ value: s.code, label: s.name }))}
+        onChange={(e) => setToAdd(e.target.value)}
+        disabled={!available.length}
+      />
+      <Button type="button" variant="secondary" onClick={add} disabled={!toAdd}>
+        Add
+      </Button>
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-end gap-2">
-        <Select
-          label="Add a subject"
-          className="flex-1"
-          placeholder={available.length ? 'Choose a subject…' : 'All subjects added'}
-          value={toAdd}
-          options={available.map((s) => ({ value: s.code, label: s.name }))}
-          onChange={(e) => setToAdd(e.target.value)}
-          disabled={!available.length}
-        />
-        <Button type="button" variant="secondary" onClick={add} disabled={!toAdd}>
-          Add
-        </Button>
-      </div>
-
       {selectedCodes.length === 0 ? (
-        <p className="text-body-sm text-ink-500">
-          No subjects added yet. Add the subjects you sat for and enter the grades you have.
-        </p>
+        <>
+          <p className="text-body-sm text-ink-500">
+            No subjects added yet. Add the subjects you sat for and enter the grades you have.
+          </p>
+          {addSubject}
+        </>
       ) : (
         <>
           {/* desktop table */}
@@ -78,7 +88,19 @@ export function GradeEntryTable({
                   <th className="py-2 pr-3">Subject</th>
                   {examTypes.map((et) => (
                     <th key={et} className="px-2 py-2">
-                      {examTypes.length === 1 ? 'SPM grade' : EXAM_TYPE_LABELS[et]}
+                      <span className="inline-flex items-center gap-1">
+                        {examTypes.length === 1 ? 'SPM grade' : examLabel(et, examLabels)}
+                        {onRemoveExam && (
+                          <button
+                            type="button"
+                            onClick={() => onRemoveExam(et)}
+                            className="rail-remove-exam rounded-full text-rust-600 hover:bg-ink-100"
+                            aria-label={`Remove ${examLabel(et, examLabels)}`}
+                          >
+                            ×
+                          </button>
+                        )}
+                      </span>
                     </th>
                   ))}
                   <th className="py-2" />
@@ -93,7 +115,7 @@ export function GradeEntryTable({
                     {examTypes.map((et) => (
                       <td key={et} className="px-2 py-1.5">
                         <select
-                          aria-label={`${byCode[code]?.name ?? code} — ${EXAM_TYPE_LABELS[et]}`}
+                          aria-label={`${byCode[code]?.name ?? code} — ${examLabel(et, examLabels)}`}
                           className="h-9 w-20 rounded-input border border-ink-300 bg-surface px-2 tabular-nums"
                           value={grades[code]?.[et] ?? ''}
                           onChange={(e) => onGradeChange(code, et, e.target.value)}
@@ -110,7 +132,7 @@ export function GradeEntryTable({
                       <button
                         type="button"
                         onClick={() => onRemoveSubject(code)}
-                        className="text-caption text-rust-600 hover:underline"
+                        className="rail-remove text-caption text-rust-600 hover:underline"
                       >
                         Remove
                       </button>
@@ -130,20 +152,22 @@ export function GradeEntryTable({
                   <button
                     type="button"
                     onClick={() => onRemoveSubject(code)}
-                    className="text-caption text-rust-600 hover:underline"
+                    className="rail-remove text-caption text-rust-600 hover:underline"
                   >
                     Remove
                   </button>
                 </div>
                 <div
                   className={
-                    examTypes.length === 1 ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-3 gap-2'
+                    examTypes.length === 1
+                      ? 'grid grid-cols-1 gap-2'
+                      : 'grid grid-cols-2 gap-2 sm:grid-cols-3'
                   }
                 >
                   {examTypes.map((et) => (
                     <Select
                       key={et}
-                      label={examTypes.length === 1 ? 'SPM grade' : EXAM_TYPE_LABELS[et]}
+                      label={examTypes.length === 1 ? 'SPM grade' : examLabel(et, examLabels)}
                       value={grades[code]?.[et] ?? ''}
                       options={gradeOptions}
                       onChange={(e) => onGradeChange(code, et, e.target.value)}
@@ -153,6 +177,8 @@ export function GradeEntryTable({
               </div>
             ))}
           </div>
+
+          {addSubject}
 
           <p className="text-body-sm text-ink-500">
             {pluralise(selectedCodes.length, 'subject')}, {pluralise(gradeCount, 'grade')} entered.

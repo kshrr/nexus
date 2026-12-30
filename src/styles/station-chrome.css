@@ -38,3 +38,83 @@
 .site-app-shell.station-page {
   background: #fff;
 }
+
+/* Scrolled: white bar with a soft shadow beneath it. */
+.station-page header.nexus-public-header {
+  transition:
+    background-color 0.25s ease,
+    box-shadow 0.25s ease,
+    color 0.25s ease;
+}
+.station-page header.nexus-public-header.is-scrolled {
+  border-bottom-color: transparent;
+  box-shadow: 0 10px 28px -8px rgba(10, 35, 66, 0.22);
+}
+
+/* Course directory: at the very top the bar is clear and sits over the blue gradient. */
+.course-hero-page header.nexus-public-header:not(.is-scrolled) {
+  background: transparent;
+  border-bottom-color: transparent;
+  box-shadow: none;
+  margin-bottom: -75px;
+  color: #fff;
+}
+.course-hero-page header.nexus-public-header:not(.is-scrolled) .public-wordmark,
+.course-hero-page header.nexus-public-header:not(.is-scrolled) .public-nav-link,
+.course-hero-page header.nexus-public-header:not(.is-scrolled) .public-login,
+.course-hero-page header.nexus-public-header:not(.is-scrolled) .public-search summary,
+.course-hero-page header.nexus-public-header:not(.is-scrolled) .site-account-icon,
+.course-hero-page header.nexus-public-header:not(.is-scrolled) .site-header-signout {
+  color: #fff;
+}
+.course-hero-page header.nexus-public-header:not(.is-scrolled) .landing-button {
+  background: #fff;
+  color: #0a2342;
+}
+.course-hero-page header.nexus-public-header:not(.is-scrolled) .landing-button:hover {
+  background: #ffe3d1;
+}
+.course-hero-page header.nexus-public-header:not(.is-scrolled) .public-primary-nav.is-open a,
+.course-hero-page header.nexus-public-header:not(.is-scrolled) .public-primary-nav.is-open summary,
+.course-hero-page header.nexus-public-header:not(.is-scrolled) .public-search-links a,
+.course-hero-page header.nexus-public-header:not(.is-scrolled) .public-primary-nav.is-open button {
+  color: #0a2342;
+}
+
+/* ---- Logo: dark lettering on light bars, white lettering on blue and in the footer ---- */
+.nexus-wordmark {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+.nexus-logo {
+  display: block;
+  width: auto;
+  height: 46px;
+}
+.nexus-logo-light {
+  display: none;
+}
+.course-hero-page header.nexus-public-header:not(.is-scrolled) .nexus-logo-dark {
+  display: none;
+}
+.course-hero-page header.nexus-public-header:not(.is-scrolled) .nexus-logo-light {
+  display: block;
+}
+footer.nexus-public-footer .nexus-logo-dark {
+  display: none;
+}
+footer.nexus-public-footer .nexus-logo-light {
+  display: block;
+  height: 52px;
+}
+@media (max-width: 640px) {
+  .nexus-logo {
+    height: 38px;
+  }
+}
+
+/* Breadcrumbs the shell draws above a plain white page */
+.site-app-shell.station-page > .nexus-crumbs {
+  background: #fff;
+}

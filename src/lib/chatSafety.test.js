@@ -78,3 +78,14 @@ describe('buildSuggestions — state-derived, three at a time (ui-spec §8.5)', 
     expect(out.join(' ')).toMatch(/matriculation|Nexus|Holland/);
   });
 });
+
+describe('links into the app', () => {
+  it('keeps a link to a page of the app and strips anything else that looks like one', () => {
+    expect(filterOutput('See [Scholarships](/scholarships).')).toBe(
+      'See [Scholarships](/scholarships).'
+    );
+    expect(filterOutput('[Admin](/admin)')).toBe('Admin');
+    expect(filterOutput('[Escape](/careers/../admin)')).toBe('Escape');
+    expect(filterOutput('[Query](/courses?x=1)')).toBe('Query');
+  });
+});

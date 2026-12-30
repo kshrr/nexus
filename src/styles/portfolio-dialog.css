@@ -1,0 +1,173 @@
+/* Passport-photo step before the portfolio PDF is made. White, navy and orange. */
+.portfolio-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(10, 35, 66, 0.55);
+  overflow-y: auto;
+}
+.portfolio-dialog {
+  --ink: #0a2342;
+  --text-2: #4b5d76;
+  --orange: #f26a21;
+  --tint: #f3f6fb;
+  --line: #dde5f0;
+  width: min(640px, 100%);
+  padding: 28px;
+  border-radius: 28px;
+  background: #fff;
+  color: var(--ink);
+  font-family: 'Barlow', system-ui, sans-serif;
+  box-shadow: 0 40px 80px -30px rgba(10, 35, 66, 0.6);
+}
+.portfolio-dialog h2 {
+  margin: 0 0 8px;
+  font-family: 'Barlow', system-ui, sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.portfolio-dialog-lead {
+  margin: 0 0 20px;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.portfolio-photo-row {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+.portfolio-frame {
+  position: relative;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 2px dashed #b9c8de;
+  border-radius: 14px;
+  background: var(--tint);
+  color: var(--text-2);
+  overflow: hidden;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 700;
+  touch-action: none;
+}
+.portfolio-frame small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+.portfolio-frame.has-photo {
+  border: 2px solid var(--line);
+  background: #fff;
+  cursor: grab;
+}
+.portfolio-frame.has-photo:active {
+  cursor: grabbing;
+}
+.portfolio-frame:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+.portfolio-frame img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  user-select: none;
+  pointer-events: none;
+}
+.portfolio-photo-controls {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.portfolio-zoom {
+  display: grid;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.portfolio-zoom input {
+  width: 100%;
+  accent-color: var(--orange);
+}
+.portfolio-hint {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.portfolio-problem {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #fdeceb;
+  font-size: 15px;
+  color: #a0302a;
+}
+.portfolio-status {
+  min-height: 22px;
+  margin: 14px 0 0;
+  font-size: 14px;
+  color: var(--text-2);
+}
+.portfolio-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+@media (max-width: 520px) {
+  .portfolio-dialog {
+    padding: 22px;
+    border-radius: 22px;
+  }
+  .portfolio-photo-row {
+    flex-direction: column;
+  }
+}
+
+/* Buttons in the site's navy and orange, as pills */
+.portfolio-dialog button {
+  min-height: 46px;
+  padding-inline: 22px;
+  border-radius: 99px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+.portfolio-dialog button[class*='bg-pine-700'] {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: none;
+}
+.portfolio-dialog button[class*='bg-pine-700']:hover:not(:disabled) {
+  background: var(--orange);
+}
+.portfolio-dialog button[class*='bg-surface'] {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+}
+.portfolio-dialog button[class*='bg-surface']:hover:not(:disabled) {
+  border-color: var(--orange);
+}
+.portfolio-dialog button[class*='text-pine-700'] {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.portfolio-dialog button:disabled {
+  opacity: 0.45;
+}
+.portfolio-dialog button:focus-visible,
+.portfolio-dialog input:focus-visible {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}

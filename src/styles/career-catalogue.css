@@ -1,0 +1,71 @@
+/* Career directory: the course directory's look, plus theme colours for careers. */
+.career-directory .career-theme-list {
+  display: grid;
+  gap: 6px;
+}
+.career-directory .career-theme-list button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--course-line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--course-ink);
+  font-size: 16px;
+  font-weight: 600;
+  text-align: left;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+.career-directory .career-theme-list button:hover {
+  border-color: var(--career-category, var(--course-ink));
+}
+.career-directory .career-theme-list button[aria-pressed='true'] {
+  border-color: var(--course-ink);
+  background: var(--course-ink);
+  color: #fff;
+}
+.career-directory .career-theme-list i,
+.career-directory .career-card-field i {
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--career-category, var(--course-ink));
+}
+.career-directory .career-card-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.career-directory .career-card-icon {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--career-category-soft, var(--course-tint));
+  color: var(--career-category, var(--course-ink));
+}
+.career-directory .career-card-description {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--course-text-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.career-directory .career-review-note {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--course-orange-soft);
+  color: var(--course-orange-text);
+  font-size: 14px;
+  line-height: 1.45;
+}

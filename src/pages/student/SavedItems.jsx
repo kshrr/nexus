@@ -1,19 +1,27 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { PageHeader } from '@/components/layout';
-import { Button, Card, EmptyState, Select, Tabs } from '@/components/ui';
+import { Button, Select } from '@/components/ui';
+import { RailTabs } from '@/components/journey/RailTabs';
 import { ErrorState, LoadingState } from '@/components/feedback';
 import { DeadlineBadge } from '@/components/scholarship/DeadlineBadge';
 import { APPLICATION_STATUSES, useSavedItems } from '@/hooks/useSavedItems';
 import { supabase } from '@/lib/supabase';
 import { config } from '@/config/env';
 import { daysUntil } from '@/lib/format';
+import '@/styles/saved-page.css';
 
 const TABS = [
   { id: 'scholarship', label: 'Scholarships' },
   { id: 'course', label: 'Courses' },
   { id: 'career', label: 'Careers' },
 ];
+
+const LINKS = { scholarship: 'scholarships', course: 'courses', career: 'careers' };
+const BROWSE = {
+  scholarship: { to: '/scholarships', label: 'Browse scholarships' },
+  course: { to: '/courses', label: 'Browse courses' },
+  career: { to: '/careers', label: 'Browse careers' },
+};
 
 /**
  * Saved items and application tracking (FR-DASH-02 / FR-DASH-03, ui-spec §3.14).
@@ -24,6 +32,7 @@ const TABS = [
  */
 export function SavedItems() {
   const [tab, setTab] = useState('scholarship');
+  const tabsId = useId();
   const saved = useSavedItems();
   const [details, setDetails] = useState({});
   const [loadingDetails, setLoadingDetails] = useState(true);
@@ -83,106 +92,106 @@ export function SavedItems() {
     });
   }, [saved.items, tab, details]);
 
+  const header = (
+    <header className="saved-header">
+      <h1>Saved</h1>
+      <p>Everything you’ve bookmarked, and where each application stands.</p>
+    </header>
+  );
+
   if (saved.loading || loadingDetails) {
     return (
-      <>
-        <PageHeader title="Saved" />
+      <div className="saved-page">
+        {header}
         <LoadingState rows={2} />
-      </>
+      </div>
     );
   }
 
   if (saved.error) {
     return (
-      <>
-        <PageHeader title="Saved" />
+      <div className="saved-page">
+        {header}
         <ErrorState message={saved.error.message} onRetry={saved.reload} />
-      </>
+      </div>
     );
   }
 
+  const tabs = TABS.map((item) => ({
+    ...item,
+    count: saved.items.filter((entry) => entry.item_type === item.id).length,
+  }));
+
   return (
-    <>
-      <PageHeader
-        title="Saved"
-        description="Everything you've bookmarked, and where each application stands."
-      />
-      <Tabs tabs={TABS} active={tab} onChange={setTab} className="mb-6" />
+    <div className="saved-page">
+      {header}
+      <RailTabs id={tabsId} tabs={tabs} active={tab} onChange={setTab} label="Saved items" />
 
       {rows.length === 0 ? (
-        <EmptyState
-          title="Nothing saved yet"
-          description="Save scholarships, courses and careers to track them here."
-          action={
-            <Link
-              to="/scholarships"
-              className="inline-flex h-10 items-center rounded-input bg-pine-700 px-4 text-body-sm font-medium text-white hover:bg-pine-500"
-            >
-              Browse scholarships
-            </Link>
-          }
-        />
+        <div className="saved-empty" id={`${tabsId}-${tab}-panel`} role="tabpanel">
+          <h2>Nothing saved yet</h2>
+          <p>Save scholarships, courses and careers to track them here.</p>
+          <Link to={BROWSE[tab].to} className="saved-button">
+            {BROWSE[tab].label}
+          </Link>
+        </div>
       ) : (
-        <div className="flex flex-col gap-3">
+        <ul
+          className="saved-list"
+          id={`${tabsId}-${tab}-panel`}
+          role="tabpanel"
+          aria-labelledby={`${tabsId}-${tab}`}
+        >
           {rows.map((item) => {
             const detail = details[item.item_id];
+            const href = detail ? `/${LINKS[item.item_type]}/${item.item_id}` : null;
             return (
-              <Card key={item.id}>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0">
-                    <h3 className="text-h3 font-sans">
-                      {item.item_type === 'scholarship' && detail ? (
-                        <Link
-                          to={`/scholarships/${item.item_id}`}
-                          className="text-ink-900 hover:underline"
-                        >
-                          {detail.name}
-                        </Link>
-                      ) : (
-                        (detail?.name ?? 'This record is no longer available')
-                      )}
-                    </h3>
-                    <p className="mt-0.5 text-body-sm text-ink-500">
-                      {detail?.provider ??
-                        detail?.university ??
-                        detail?.field ??
-                        detail?.field_of_study ??
-                        ''}
-                    </p>
-                    {item.item_type === 'scholarship' && detail && (
-                      <div className="mt-2">
-                        <DeadlineBadge
-                          deadline={detail.deadline}
-                          expired={detail.status === 'expired'}
-                        />
-                      </div>
+              <li key={item.id} className="saved-row">
+                <div className="saved-row-main">
+                  <h2>
+                    {href ? (
+                      <Link to={href}>{detail.name}</Link>
+                    ) : (
+                      (detail?.name ?? 'This record is no longer available')
                     )}
-                  </div>
-
-                  <div className="flex shrink-0 items-end gap-2">
-                    {item.item_type === 'scholarship' && (
-                      <Select
-                        label="Application status"
-                        options={APPLICATION_STATUSES}
-                        value={item.application_status ?? 'saved'}
-                        onChange={(e) => saved.setStatus(item.id, e.target.value)}
-                      />
-                    )}
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      onClick={() => saved.remove(item.item_type, item.item_id)}
-                    >
-                      Remove
-                    </Button>
-                  </div>
+                  </h2>
+                  <p>
+                    {detail?.provider ??
+                      detail?.university ??
+                      detail?.field ??
+                      detail?.field_of_study ??
+                      ''}
+                  </p>
+                  {item.item_type === 'scholarship' && detail && (
+                    <DeadlineBadge
+                      deadline={detail.deadline}
+                      expired={detail.status === 'expired'}
+                    />
+                  )}
                 </div>
-              </Card>
+                <div className="saved-row-actions">
+                  {item.item_type === 'scholarship' && (
+                    <Select
+                      label="Application status"
+                      options={APPLICATION_STATUSES}
+                      value={item.application_status ?? 'saved'}
+                      onChange={(e) => saved.setStatus(item.id, e.target.value)}
+                    />
+                  )}
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => saved.remove(item.item_type, item.item_id)}
+                  >
+                    Remove
+                  </Button>
+                </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
-    </>
+    </div>
   );
 }
 

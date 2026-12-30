@@ -100,10 +100,25 @@ export function pointsToGrade(points) {
 
 /** Human label for a subject strength band (§8.3). */
 export function strengthLabel(strength) {
-  return { strong: 'Strong', average: 'Average', weak: 'Weak' }[strength] ?? '—';
+  return { strong: 'Strong', average: 'Average', weak: 'Needs work' }[strength] ?? '—';
 }
 
 /** Badge variant for a subject strength (ui-spec §2.4). */
 export function strengthVariant(strength) {
   return { strong: 'success', average: 'neutral', weak: 'critical' }[strength] ?? 'neutral';
+}
+
+/**
+ * What to call the student: the nickname they chose, else the first name from sign-up, else
+ * the start of their email. "New user" is the placeholder the database uses when no name was
+ * given, so it is never shown as a name.
+ * @param {{ nickname?: string | null, full_name?: string | null } | null | undefined} profile
+ * @param {{ email?: string | null } | null | undefined} [user]
+ * @returns {string}
+ */
+export function displayName(profile, user) {
+  const nickname = profile?.nickname?.trim();
+  if (nickname) return nickname;
+  const first = profile?.full_name?.trim() === 'New user' ? '' : firstName(profile?.full_name);
+  return first || firstName(user?.email?.split('@')[0]) || '';
 }

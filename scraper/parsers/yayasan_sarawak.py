@@ -55,6 +55,7 @@ from bs4 import BeautifulSoup
 from ..models import ScrapedCriterion, ScrapedScholarship
 from ..parsers.base import BaseParser
 from ..parsers.keywords import match_fields, match_levels
+from ..parsers.sections import from_labelled
 from ..sanitise import clean_text
 
 BASE = "https://yayasansarawak.org.my"
@@ -141,6 +142,7 @@ class YayasanSarawakParser(BaseParser):
             field_of_study=match_fields(" ".join(objective)),
         )
         record.criteria = _criteria(requirements)
+        record.detail_sections = from_labelled(sections)
         return record
 
 

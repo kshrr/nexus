@@ -119,7 +119,7 @@ export function RiasecAssessment() {
           <div className="flex flex-col gap-3 text-body text-ink-900">
             <p className="mt-4">
               {total} short questions about activities you might enjoy. There are no right answers,
-              and this isn&rsquo;t a test of ability — it&rsquo;s about what interests you.
+              and this isn&rsquo;t a test of ability, it&rsquo;s about what interests you.
             </p>
             <p>
               Takes about 8 minutes. You&rsquo;ll need to answer all {total} before you can see

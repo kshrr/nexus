@@ -75,12 +75,23 @@ export function ScholarshipCard({
 
       {/* 5. eligibility summary — authenticated only */}
       {authenticated && match && match.checkable_count > 0 && (
-        <p className="scholarship-ticket-match">
-          <Icon name="check" className="h-4 w-4" />
-          <span>
+        <div className="scholarship-ticket-match">
+          <span className="sr-only">
             {match.satisfied_count}/{match.checkable_count} checked requirements met
           </span>
-        </p>
+          {(match.checklist ?? []).some((item) => item.status === 'satisfied') && (
+            <ul className="scholarship-met-list" aria-label="Requirements you meet">
+              {match.checklist
+                .filter((item) => item.status === 'satisfied')
+                .map((item, index) => (
+                  <li key={`${item.criterion_type}-${index}`}>
+                    <Icon name="check" className="h-3.5 w-3.5" />
+                    {item.label}
+                  </li>
+                ))}
+            </ul>
+          )}
+        </div>
       )}
 
       {/* 6. actions */}

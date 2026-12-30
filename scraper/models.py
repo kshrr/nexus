@@ -110,6 +110,10 @@ class ScrapedScholarship:
     #: lists, a yearly advertisement): [{"label", "url"}]. Shown to students as
     #: links that open in a new tab; built with sanitise.clean_documents.
     source_documents: list[dict] = field(default_factory=list)
+    #: The rest of the page as readable sections: [{"key", "title", "items": [str]}]
+    #: (parsers/sections.py). Stored with the staged record and served to the
+    #: detail page by scholarship_detail_sections(); there is no column for it.
+    detail_sections: list[dict] = field(default_factory=list)
 
     # Set by the pipeline, not the parser.
     source_hash: str | None = None
@@ -140,6 +144,7 @@ class ScrapedScholarship:
             "source_url": self.source_url,
             "source_hash": self.source_hash,
             "source_documents": self.source_documents,
+            "detail_sections": self.detail_sections,
             "last_scraped_at": (self.scraped_at or datetime.now()).isoformat(),
         }
 

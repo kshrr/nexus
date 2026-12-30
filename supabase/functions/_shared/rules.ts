@@ -23,6 +23,8 @@ import {
 } from './career-evidence.ts';
 
 export type ConditionStatus = 'satisfied' | 'unsatisfied' | 'not_evaluable';
+import { evaluateCourses, fitCareers, selectCourseFits } from './courseFit.ts';
+
 export type Strength = 'strong' | 'average' | 'weak';
 
 export interface RuleCondition {
@@ -61,6 +63,10 @@ export interface StudentFacts {
   subjectStrengths: Record<string, Strength>;
   /** subject_code -> subjects.domain, for subject_domain_strength. */
   subjectDomains: Record<string, string>;
+  /** subject_code -> weighted average grade points (0-9), for the course-fit check. */
+  subjectPoints?: Record<string, number>;
+  /** subject_code -> display name, for readable reasons. */
+  subjectNames?: Record<string, string>;
   educationLevel: string | null;
   careerGoal: string | null;
   targetIndustry: string | null;
@@ -262,6 +268,8 @@ export interface CatalogCourse {
   name: string;
   field_of_study: string;
   university_name: string | null;
+  /** universities.type: public | private | polytechnic | college. */
+  institution_type?: string | null;
   pathway_type: string | null;
   duration_months: number | null;
   entry_requirements: string;
@@ -332,6 +340,10 @@ function toRecommendations(candidates: Candidate[], limit: number): Recommendati
 export interface EngineResult {
   careers: Recommendation[];
   courses: Recommendation[];
+  /** Courses that match both the student's interests and their results (see courseFit.ts). */
+  courseFits: Recommendation[];
+  /** Careers reached through a course the student fits (see courseFit.ts). */
+  careerFits: Recommendation[];
   /** §9.6 — careers surfaced by riasec_profile overlap, kept separate. */
   secondaryCareers: {
     detail: CatalogCareer;
@@ -424,5 +436,17 @@ export function generateRecommendations(
               : 0;
     });
 
-  return { careers, courses, secondaryCareers, degradedMode, firedRules };
+  const fitsByField = evaluateCourses(facts, catalog.courses);
+  const courseFits = selectCourseFits(fitsByField);
+  const careerFits = fitCareers(catalog.careers, fitsByField);
+
+  return {
+    careers,
+    courses,
+    courseFits,
+    careerFits,
+    secondaryCareers,
+    degradedMode,
+    firedRules,
+  };
 }

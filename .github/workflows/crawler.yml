@@ -17,6 +17,8 @@
 #                                it is used. It is never in frontend code and
 #                                never in the repository. check-bundle-secrets
 #                                fails the web build if it ever leaks in.
+#   GEMINI_API_KEY               embeds published records for chat retrieval
+#                                (scraper/knowledge.py); never in the browser
 #
 # The service-role key bypasses RLS (that is how the scraper writes reference
 # data a student cannot). It does NOT bypass privilege checks, so migration 0012
@@ -78,6 +80,7 @@ jobs:
       # provider changing their page shape shows up here as a test failure
       # rather than as silently wrong scholarship records.
       - name: Test the scraper
+        id: tests
         run: python -m pytest scraper/tests -q
 
       - name: Run the scraper
@@ -99,3 +102,15 @@ jobs:
             ARGS+=(--triggered-by-user "${TRIGGERED_BY_USER}")
           fi
           python -m scraper.main "${ARGS[@]}"
+
+      # Re-embeds only records whose chunk changed (content hash) and removes
+      # chunks of records no longer published. Runs even if the scraper step
+      # failed, since it reads what is published from the database, but never
+      # when the tests failed.
+      - name: Index published records for chat retrieval
+        if: ${{ !cancelled() && steps.tests.outcome == 'success' }}
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python -m scraper.knowledge

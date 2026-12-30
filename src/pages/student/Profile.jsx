@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { useSubjects } from '@/hooks/useSubjects';
 import { useAcademicResults } from '@/hooks/useAcademicResults';
 import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { Alert, Button, Card, Input, RadioGroup, Select, Tabs } from '@/components/ui';
+import { PasswordChecklist } from '@/components/auth/PasswordChecklist';
 import { DataControls } from '@/components/profile/DataControls';
 import { EligibilityReadiness } from '@/components/profile/EligibilityReadiness';
 import { GradeEntryTable } from '@/components/academic/GradeEntryTable';
@@ -13,7 +15,12 @@ import { mergeDetectedGrades } from '@/lib/gradeMerge';
 import { INCOME_BAND_OPTIONS, NATIONALITY_OPTIONS } from '@/types';
 import { EDUCATION_LEVELS, EDUCATION_LEVEL_LABELS } from '@/types';
 import { TARGET_INDUSTRIES } from '@/config/policy';
-import { validateBirthYear, validateFullName, validatePassword } from '@/lib/validation';
+import {
+  validateBirthYear,
+  validateFullName,
+  validateNickname,
+  validatePassword,
+} from '@/lib/validation';
 import { formatDate } from '@/lib/format';
 import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/500.css';
@@ -38,7 +45,9 @@ const TABS = [
  */
 export function Profile() {
   const { user, profile, updatePassword } = useAuth();
-  const [tab, setTab] = useState('account');
+  // Links from the dashboard open straight on the tab that holds the missing detail.
+  const location = useLocation();
+  const [tab, setTab] = useState(location.state?.tab ?? 'account');
 
   return (
     <div className="pf">
@@ -72,17 +81,22 @@ function SaveState({ status }) {
 function AccountTab({ user, profile, updatePassword }) {
   const { updateProfile } = useProfile();
   const [name, setName] = useState(profile?.full_name ?? '');
+  const [nickname, setNickname] = useState(profile?.nickname ?? '');
   const [nameStatus, setNameStatus] = useState('idle');
   const [pw, setPw] = useState('');
   const [pwError, setPwError] = useState('');
   const [pwStatus, setPwStatus] = useState('idle');
 
   useEffect(() => setName(profile?.full_name ?? ''), [profile?.full_name]);
+  useEffect(() => setNickname(profile?.nickname ?? ''), [profile?.nickname]);
 
   async function saveName() {
-    if (validateFullName(name)) return;
+    if (validateFullName(name) || (nickname.trim() && validateNickname(nickname))) return;
     setNameStatus('saving');
-    const { error } = await updateProfile({ full_name: name.trim() });
+    const { error } = await updateProfile({
+      full_name: name.trim(),
+      nickname: nickname.trim() || null,
+    });
     setNameStatus(error ? 'error' : 'saved');
   }
 
@@ -110,6 +124,17 @@ function AccountTab({ user, profile, updatePassword }) {
             }}
             error={name ? validateFullName(name) : null}
           />
+          <Input
+            label="What should we call you?"
+            value={nickname}
+            onChange={(e) => {
+              setNickname(e.target.value);
+              setNameStatus('idle');
+            }}
+            hint="Used in your dashboard greeting and in chat. Leave it empty to use your first name."
+            error={nickname ? validateNickname(nickname) : null}
+            maxLength={40}
+          />
           <Button variant="secondary" size="sm" className="w-fit" onClick={saveName}>
             Save name
           </Button>
@@ -134,9 +159,9 @@ function AccountTab({ user, profile, updatePassword }) {
               setPw(e.target.value);
               setPwStatus('idle');
             }}
-            hint="At least 8 characters, with a letter and a number."
             error={pwError}
           />
+          <PasswordChecklist value={pw} />
           <Button type="submit" variant="secondary" size="sm" className="w-fit">
             Change password
           </Button>

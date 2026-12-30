@@ -167,3 +167,38 @@ it('keeps the score graphs visible when interpretation data is unavailable', () 
   expect(screen.getAllByText(/\/ 24$/)).toHaveLength(6);
   expect(screen.getByText(/Detailed interpretations are unavailable/)).toBeVisible();
 });
+
+it('shows the Holland code as three tiles, strongest first, and keeps the code readable as text', () => {
+  show();
+  const tiles = [...document.querySelectorAll('.rail-code-tiles li')];
+  expect(tiles).toHaveLength(3);
+  expect(tiles[0]).toHaveTextContent('Strongest');
+  expect(tiles[0]).toHaveTextContent('I');
+  expect(tiles[0]).toHaveTextContent('Investigative');
+  expect(tiles[1]).toHaveTextContent('Second');
+  expect(tiles[1]).toHaveTextContent('Artistic');
+  expect(tiles[2]).toHaveTextContent('Third');
+  expect(tiles[2]).toHaveTextContent('Social');
+  // the tiles are for the eye; the code is there as text for everyone else
+  expect(screen.getByText('IAS')).toHaveClass('sr-only');
+});
+
+it('explains the test, the Holland code, the map and the scores with (?) tips', () => {
+  show();
+  for (const name of [
+    'About this interest test',
+    'What a Holland code is',
+    'How to read the profile map',
+    'How the six scores work',
+  ]) {
+    expect(screen.getByRole('button', { name })).toBeInTheDocument();
+  }
+  const tip = screen.getByRole('button', { name: 'What a Holland code is' });
+  fireEvent.click(tip);
+  expect(tip).toHaveAttribute('aria-expanded', 'true');
+  expect(screen.getAllByText(/John Holland/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/ordered R, I, A, S, E, C/).length).toBeGreaterThan(0);
+  fireEvent.click(screen.getByRole('button', { name: 'About this interest test' }));
+  expect(screen.getAllByText(/36 short statements/).length).toBeGreaterThan(0);
+  expect(screen.getAllByText(/not a personality or ability test/).length).toBeGreaterThan(0);
+});

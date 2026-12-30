@@ -1,26 +1,20 @@
-import { Link } from 'react-router-dom';
-import { Icon } from '@/components/ui';
 import '@/styles/rail-journey-pages.css';
 
+/**
+ * Plain page title for the three journey result pages. Breadcrumbs above the page already
+ * show where the student is, so there is no back link, banner or route tag here.
+ */
 export function RailPageHeader({ station, label, title, description, actions }) {
   return (
     <header className="rail-page-heading">
       <div>
-        <Link className="rail-back-link" to="/find-your-path">
-          ← Find your path
-        </Link>
         <p className="rail-page-eyebrow">
-          <span>{station}</span> NEXUS LINE / {label}
+          Stop {station} · {label}
         </p>
         <h1>{title}</h1>
         {description && <p className="rail-page-description">{description}</p>}
       </div>
-      <div className="rail-heading-actions">
-        {actions}
-        <span className="rail-heading-route" aria-hidden="true">
-          <Icon name="compass" /> YOUR NEXT CONNECTION
-        </span>
-      </div>
+      {actions && <div className="rail-heading-actions">{actions}</div>}
     </header>
   );
 }

@@ -178,7 +178,9 @@ describe('ChatPanel — visitors who are not signed in', () => {
     for (const { question } of GUEST_FAQ) {
       expect(screen.getByRole('button', { name: question })).toBeInTheDocument();
     }
-    expect(screen.queryByRole('button', { name: /what i know about you/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /what i know about you/i })
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /my ISA code/i })).not.toBeInTheDocument();
   });
 
@@ -255,34 +257,92 @@ describe('ChatPanel — after signing in', () => {
   });
 });
 
+const bubble = (message, props = {}) =>
+  render(
+    <MemoryRouter>
+      <MessageBubble message={message} {...props} />
+    </MemoryRouter>
+  );
+
 describe('MessageBubble', () => {
-  it('has no avatar and no persona name — it is labelled "Nexus" (ui-spec §8.6)', () => {
-    render(<MessageBubble message={{ id: '1', sender: 'assistant', message: 'Hello.' }} />);
+  it('shows the Nexus N as the advisor mark, with no persona name — it is labelled "Nexus" (ui-spec §8.6)', () => {
+    const { container } = bubble({ id: '1', sender: 'assistant', message: 'Hello.' });
     expect(screen.getByText('Nexus')).toBeInTheDocument();
+    // the N is decorative: no image is announced to a screen reader
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(container.querySelector('.nx-mark img')).not.toBeNull();
   });
 
   it('appends the inline caution to scholarship answers only', () => {
-    const { rerender } = render(
-      <MessageBubble
-        message={{ id: '1', sender: 'assistant', message: 'That scholarship closes soon.' }}
-      />
-    );
+    const { rerender } = bubble({
+      id: '1',
+      sender: 'assistant',
+      message: 'That scholarship closes soon.',
+    });
     expect(screen.getByText(/final word/i)).toBeInTheDocument();
 
     rerender(
-      <MessageBubble message={{ id: '1', sender: 'assistant', message: 'Your code is ISA.' }} />
+      <MemoryRouter>
+        <MessageBubble message={{ id: '1', sender: 'assistant', message: 'Your code is ISA.' }} />
+      </MemoryRouter>
     );
     expect(screen.queryByText(/final word/i)).not.toBeInTheDocument();
   });
 
   it('renders content as text — never as HTML', () => {
-    const { container } = render(
-      <MessageBubble
-        message={{ id: '1', sender: 'assistant', message: '<img src=x onerror=alert(1)>' }}
-      />
-    );
-    expect(container.querySelector('img')).toBeNull();
+    const { container } = bubble({
+      id: '1',
+      sender: 'assistant',
+      message: '<img src=x onerror=alert(1)>',
+    });
+    expect(container.querySelector('img[src="x"]')).toBeNull();
     expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeInTheDocument();
+  });
+
+  it('turns a link to a page of the app into a link, and closes the panel when it is used', async () => {
+    const onNavigate = vi.fn();
+    bubble(
+      { id: '1', sender: 'assistant', message: 'Have a look at [Scholarships](/scholarships).' },
+      { onNavigate }
+    );
+    const link = screen.getByRole('link', { name: 'Scholarships' });
+    expect(link).toHaveAttribute('href', '/scholarships');
+    await userEvent.click(link);
+    expect(onNavigate).toHaveBeenCalled();
+  });
+
+  it('never makes a link to anywhere that is not a page of the app or an allowed provider', () => {
+    bubble({
+      id: '1',
+      sender: 'assistant',
+      message: 'Go to [the admin page](/admin) or [javascript](javascript:alert(1)).',
+    });
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('offers a button to the page a reply talks about, once the reply is finished', () => {
+    bubble({ id: '1', sender: 'assistant', message: 'There are scholarships for SPM leavers.' });
+    expect(screen.getByRole('link', { name: /browse scholarships/i })).toHaveAttribute(
+      'href',
+      '/scholarships'
+    );
+  });
+
+  it('offers nothing while the reply is still arriving', () => {
+    bubble({
+      id: '1',
+      sender: 'assistant',
+      message: 'There are scholarships for',
+      streaming: true,
+    });
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
+  it('does not offer an account page to a visitor', () => {
+    bubble(
+      { id: '1', sender: 'assistant', message: 'Your recommendations explain each match.' },
+      { signedIn: false }
+    );
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 });

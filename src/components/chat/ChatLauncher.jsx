@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/useAuth';
-import { Icon } from '@/components/ui';
+import { NexusMark } from './NexusMark';
+import '@/styles/chat-theme.css';
 import { hasPendingQuestion } from '@/lib/chatPending';
 
 // The panel and its queries load on first open, not on every page (ui-spec §14).
@@ -30,6 +31,13 @@ export function ChatLauncher({ aboveTabBar = true }) {
     if (isAuthenticated && pathname !== '/profile-setup' && hasPendingQuestion()) setOpen(true);
   }, [isAuthenticated, pathname]);
 
+  // Other parts of the page (the dashboard's suggested questions) can ask for the chat to open.
+  useEffect(() => {
+    const openChat = () => setOpen(true);
+    window.addEventListener('nexus:open-chat', openChat);
+    return () => window.removeEventListener('nexus:open-chat', openChat);
+  }, []);
+
   return (
     <>
       {!open && (
@@ -37,10 +45,10 @@ export function ChatLauncher({ aboveTabBar = true }) {
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open Nexus advisor"
-          className={`group fixed right-4 z-30 flex h-14 items-center justify-center gap-2 rounded-pill bg-pine-700 px-4 text-white shadow-lift transition-all duration-200 hover:-translate-y-1 hover:bg-pine-900 md:bottom-6 md:right-6 ${aboveTabBar ? 'bottom-[80px]' : 'bottom-4'}`}
+          className={`nx-launcher${aboveTabBar ? ' is-above-tabs' : ''}`}
         >
-          <Icon name="sparkles" className="h-5 w-5" />
-          <span className="hidden text-body-sm font-semibold sm:inline">Ask Nexus</span>
+          <NexusMark />
+          <span className="nx-launcher-text">Ask Nexus</span>
         </button>
       )}
 

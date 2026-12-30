@@ -36,6 +36,7 @@ from bs4 import BeautifulSoup
 
 from ..models import ScrapedCriterion, ScrapedScholarship
 from ..parsers.base import BaseParser
+from ..parsers.sections import from_text_blocks
 from ..parsers.keywords import match_fields, match_levels
 from ..sanitise import clean_text
 
@@ -85,6 +86,10 @@ class KhazanahParser(BaseParser):
             deadline=None,  # a recurring month, never a date — see module docstring
         )
         record.criteria = self._criteria(eligibility)
+        record.detail_sections = from_text_blocks(
+            sections,
+            leads=("Foundation Studies", "Undergraduate (Bachelor's Degree)", "Master's Degree", "PhD"),
+        )
         return [record]
 
     # -- helpers ---------------------------------------------------------

@@ -20,6 +20,8 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
+from bs4 import BeautifulSoup
+
 from ..models import ScrapedScholarship
 
 
@@ -91,6 +93,29 @@ class BaseParser(ABC):
             raise ValueError("programme details are in a PDF attachment; no PDF fetcher available")
         else:
             records = self.parse_attachment(fetch_pdf(attachment).pages, html, url)
+        # Each programme also gets the rest of its page as readable sections. On a
+        # page that lists several, reading is bounded by the programmes' headings
+        # so one award never shows another's text.
+        if html and records:
+            from .sections import extract_sections  # avoids an import cycle
+
+            try:
+                soup = BeautifulSoup(html, "html.parser")
+                names = [record.name for record in records]
+                for record in records:
+                    if not record.detail_sections:
+                        record.detail_sections = extract_sections(
+                            soup, record.name, [n for n in names if n != record.name]
+                        )
+                    # The page's own title block (a category heading over the intro) is
+                    # this programme's overview, not a section about something else.
+                    first = record.detail_sections[0] if record.detail_sections else None
+                    if first and first["key"] == "other" and any(
+                        record.name.lower()[:40] in item.lower() for item in first["items"]
+                    ):
+                        first["title"], first["key"] = "About this programme", "about"
+            except Exception:  # content extras must never block the core record
+                pass
         # Checkable education-level, citizenship and SPM-grade rows (requirements.py).
         return [structure_criteria(record) for record in records]
 

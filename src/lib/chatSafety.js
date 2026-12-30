@@ -10,6 +10,8 @@
  * `dangerouslySetInnerHTML` is not used anywhere in this project.
  */
 
+import { isAppPath } from './chatLinks.js';
+
 /** Mirrors LINK_ALLOWLIST in supabase/functions/_shared/chat-context.ts. */
 export const LINK_ALLOWLIST = [
   'nexus.my',
@@ -44,7 +46,7 @@ function hostAllowed(url, allowlist) {
 export function filterOutput(text, allowlist = LINK_ALLOWLIST) {
   if (!text) return '';
   let out = String(text).replace(/\[([^\]]*)\]\(((?:[^()]|\([^()]*\))*)\)/g, (match, label, url) =>
-    hostAllowed(String(url).trim(), allowlist) ? match : label
+    hostAllowed(String(url).trim(), allowlist) || isAppPath(String(url).trim()) ? match : label
   );
   out = out.replace(/\bhttps?:\/\/[^\s<>()[\]]+/gi, (url) =>
     hostAllowed(url, allowlist) ? url : '[link removed]'

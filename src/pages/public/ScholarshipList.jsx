@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Button, EmptyState, Icon, Input, Skeleton } from '@/components/ui';
+import { Alert, Button, EmptyState, Icon, Skeleton } from '@/components/ui';
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
 import { ErrorState } from '@/components/feedback';
 import { ScholarshipCard } from '@/components/scholarship/ScholarshipCard';
 import { ScholarshipFilters } from '@/components/scholarship/ScholarshipFilters';
@@ -10,6 +11,8 @@ import { useSavedItems } from '@/hooks/useSavedItems';
 import { useAuth } from '@/context/useAuth';
 import { pluralise } from '@/lib/format';
 import '@/styles/rail-scholarships.css';
+import '@/styles/course-catalogue.css';
+import '@/styles/scholarship-catalogue.css';
 
 const EMPTY_FILTERS = { fields: [], providers: [], levels: [] };
 
@@ -109,90 +112,103 @@ export function ScholarshipList() {
     />
   );
 
+  const status = loading
+    ? 'Loading opportunities…'
+    : error
+      ? 'Results unavailable'
+      : pluralise(total, 'scholarship') +
+        (activeCount || search.trim() ? ' matching your choices' : '');
+
   return (
-    <div className="rail-scholarship-page">
-      <section className="scholarship-hero">
-        <div className="section-shell scholarship-hero-inner">
-          <div className="scholarship-hero-content">
-            <p className="scholarship-eyebrow">
-              <span aria-hidden="true">S</span> OPPORTUNITY DISCOVERY
-            </p>
-            <h1>Scholarships</h1>
-            <p className="scholarship-hero-description">Find suitable scholarships for you.</p>
+    <div className="course-design scholarship-directory">
+      <section className="course-hero-band" aria-labelledby="scholarship-page-title">
+        <div className="course-shell">
+          <Breadcrumbs tone="light" />
+          <div className="course-hero">
+            <div className="course-hero-text">
+              <h1 id="scholarship-page-title">
+                Find a scholarship.
+                <br />
+                <span>Fund your direction.</span>
+              </h1>
+              <p className="course-hero-copy">Find suitable scholarships for you.</p>
+            </div>
+            <aside className="scholarship-hero-tickets" aria-label="Scholarship directory">
+              <ul className="course-stats" aria-live="polite" aria-atomic="true">
+                <li className="is-peach">
+                  <div className="ticket-main">
+                    <span id="scholarship-ticket-total-label">
+                      {search.trim() || activeCount
+                        ? 'Matching scholarships'
+                        : 'Published scholarships'}
+                    </span>
+                    <strong aria-labelledby="scholarship-ticket-total-label">
+                      {loading || error ? '—' : total}
+                    </strong>
+                  </div>
+                  <div className="ticket-stub" aria-hidden="true">
+                    <b>ADMIT</b>
+                    <i />
+                  </div>
+                </li>
+                <li className="is-sky">
+                  <div className="ticket-main">
+                    <span id="scholarship-ticket-providers-label">Listed providers</span>
+                    <strong aria-labelledby="scholarship-ticket-providers-label">
+                      {facets.loading || error || !facets.providers.length
+                        ? '—'
+                        : facets.providers.length}
+                    </strong>
+                  </div>
+                  <div className="ticket-stub" aria-hidden="true">
+                    <b>ADMIT</b>
+                    <i />
+                  </div>
+                </li>
+              </ul>
+            </aside>
           </div>
-          <aside className="scholarship-directory-ticket" aria-label="Scholarship directory">
-            <div className="scholarship-directory-ticket-top">
-              <span>YOUR NEXT STOP</span>
-              <Icon name="scholarship" className="h-5 w-5" />
-            </div>
-            <h2>Funding possibilities.</h2>
-            <p className="scholarship-directory-ticket-note">One directory. More opportunities.</p>
-            <dl
-              className="scholarship-directory-ticket-counts"
-              aria-live="polite"
-              aria-atomic="true"
-            >
-              <div>
-                <dt id="scholarship-ticket-total-label">
-                  {search.trim() || activeCount
-                    ? 'Matching scholarships'
-                    : 'Published scholarships'}
-                </dt>
-                <dd aria-labelledby="scholarship-ticket-total-label">
-                  {loading || error ? '—' : total}
-                </dd>
-              </div>
-              <div>
-                <dt id="scholarship-ticket-providers-label">Listed providers</dt>
-                <dd aria-labelledby="scholarship-ticket-providers-label">
-                  {facets.loading || error || !facets.providers.length
-                    ? '—'
-                    : facets.providers.length}
-                </dd>
-              </div>
-            </dl>
-            <div className="scholarship-directory-ticket-foot">
-              <span>NEXUS / MALAYSIA</span>
-              <span className="scholarship-directory-barcode" aria-hidden="true" />
-            </div>
-          </aside>
+          <div className="course-search-bar">
+            <Icon name="search" className="h-5 w-5" />
+            <label htmlFor="scholarship-search" className="sr-only">
+              Search
+            </label>
+            <input
+              id="scholarship-search"
+              type="search"
+              placeholder="Scholarship or provider name"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
         </div>
       </section>
 
-      <div className="section-shell scholarship-catalogue-shell">
-        <div className="scholarship-catalogue-layout">
+      <div className="course-shell">
+        <div className="course-directory-body">
           {/* --- filter rail (desktop) ---------------------------------- */}
-          <aside className="scholarship-filter-rail" aria-label="Filter scholarships">
-            <div className="scholarship-filter-board">
-              <p className="scholarship-small-label">Choose your route</p>
-              {filterPanel}
-            </div>
+          <aside
+            className="course-filters scholarship-filter-rail"
+            aria-label="Filter scholarships"
+          >
+            <div className="course-filter-panel">{filterPanel}</div>
           </aside>
 
           {/* --- results ------------------------------------------------ */}
-          <div className="min-w-0 flex-1">
-            <div className="scholarship-search-board">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                <Input
-                  label="Search"
-                  className="min-w-0 flex-1"
-                  placeholder="Scholarship or provider name"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  type="search"
-                />
-                <Button
-                  variant="secondary"
-                  className="lg:hidden"
-                  iconLeft={<Icon name="search" className="h-4 w-4" />}
-                  onClick={() => setSheetOpen(true)}
-                >
-                  Filters{activeCount > 0 ? ` (${activeCount})` : ''}
-                </Button>
+          <div className="course-results min-w-0">
+            <div className="course-results-header">
+              <div>
+                <h2>Scholarships to explore</h2>
+                <p role="status">{status}</p>
               </div>
-              <p className="mt-3 text-body-sm text-ink-500" aria-live="polite">
-                {loading ? 'Loading opportunities…' : pluralise(total, 'scholarship')}
-              </p>
+              <button
+                type="button"
+                className="scholarship-mobile-filter-button"
+                onClick={() => setSheetOpen(true)}
+              >
+                Filters{activeCount > 0 ? ` (${activeCount})` : ''}
+                <Icon name="menu" className="h-4 w-4" />
+              </button>
             </div>
 
             {saveError && (
@@ -217,7 +233,6 @@ export function ScholarshipList() {
             {isAuthenticated && recommended.length > 0 && (
               <section className="mt-6">
                 <div className="scholarship-section-heading">
-                  <span aria-hidden="true">01</span>
                   <h2>Recommended for you</h2>
                 </div>
                 <p className="scholarship-results-note">
@@ -256,7 +271,6 @@ export function ScholarshipList() {
             {/* --- all scholarships ------------------------------------ */}
             <section className="mt-6">
               <div className="scholarship-section-heading">
-                <span aria-hidden="true">{recommended.length ? '02' : '01'}</span>
                 <h2>All scholarships</h2>
               </div>
 

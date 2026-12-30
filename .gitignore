@@ -42,3 +42,11 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
+
+# claude 
+.claude/
+.impeccable/
+.playwright-mcp/
+Claude outputs/
+skills-lock.json
+tmp/

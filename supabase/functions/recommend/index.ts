@@ -13,6 +13,7 @@
 import { getCaller } from '../_shared/auth.ts';
 import { fail, ok, preflight, serverError } from '../_shared/http.ts';
 import { HEXAGON_ORDER, type Letter, type Scores } from '../_shared/riasec.ts';
+import { CAREER_FIT_LIMIT, mergeRecommendations } from '../_shared/courseFit.ts';
 import {
   generateRecommendations,
   validateRuleBase,
@@ -58,7 +59,10 @@ Deno.serve(async (req: Request) => {
         .eq('id', userId)
         .maybeSingle(),
       client.from('riasec_results').select('*').eq('user_id', userId).maybeSingle(),
-      client.from('subject_strengths').select('subject_code, strength').eq('user_id', userId),
+      client
+        .from('subject_strengths')
+        .select('subject_code, strength, average_points')
+        .eq('user_id', userId),
     ]);
 
     if (profileRes.error) throw profileRes.error;
@@ -79,23 +83,31 @@ Deno.serve(async (req: Request) => {
     }
 
     const subjectStrengths: Record<string, Strength> = {};
+    const subjectPoints: Record<string, number> = {};
     for (const row of strengthsRes.data ?? []) {
       subjectStrengths[row.subject_code] = row.strength as Strength;
+      subjectPoints[row.subject_code] = Number(row.average_points);
     }
 
     // subjects is public-read reference data (§4.5)
     const { data: subjectRows, error: subjectsError } = await client
       .from('subjects')
-      .select('code, domain');
+      .select('code, name, domain');
     if (subjectsError) throw subjectsError;
     const subjectDomains: Record<string, string> = {};
-    for (const row of subjectRows ?? []) subjectDomains[row.code] = row.domain;
+    const subjectNames: Record<string, string> = {};
+    for (const row of subjectRows ?? []) {
+      subjectDomains[row.code] = row.domain;
+      subjectNames[row.code] = row.name;
+    }
 
     const facts: StudentFacts = {
       hollandCode: riasecRes.data.holland_code,
       scores,
       subjectStrengths,
       subjectDomains,
+      subjectPoints,
+      subjectNames,
       educationLevel: profileRes.data?.education_level ?? null,
       careerGoal: profileRes.data?.career_goal ?? null,
       targetIndustry: profileRes.data?.target_industry ?? null,
@@ -112,7 +124,7 @@ Deno.serve(async (req: Request) => {
       client
         .from('courses')
         .select(
-          'id, name, field_of_study, pathway_type, duration_months, entry_requirements, universities(name)'
+          'id, name, field_of_study, pathway_type, duration_months, entry_requirements, universities(name, type)'
         )
         .eq('is_active', true),
     ]);
@@ -135,6 +147,7 @@ Deno.serve(async (req: Request) => {
         name: c.name,
         field_of_study: c.field_of_study,
         university_name: c.universities?.name ?? null,
+        institution_type: c.universities?.type ?? null,
         pathway_type: c.pathway_type,
         duration_months: c.duration_months,
         entry_requirements: c.entry_requirements,
@@ -143,6 +156,11 @@ Deno.serve(async (req: Request) => {
 
     // ---- run the engine --------------------------------------------------
     const result = generateRecommendations(ruleBase, facts, catalog);
+    // Courses: those matching both interests and results, plus any a documented rule recommends.
+    const courses = mergeRecommendations(result.courses, result.courseFits);
+    // Careers follow the courses: those reached through a course the student fits, plus any a
+    // documented rule recommends.
+    const careers = mergeRecommendations(result.careers, result.careerFits, CAREER_FIT_LIMIT);
     const generatedAt = new Date().toISOString();
 
     // ---- persist: delete then insert (§9.5, §9.7 — no history kept) ------
@@ -153,8 +171,8 @@ Deno.serve(async (req: Request) => {
     if (deleteError) throw deleteError;
 
     const rows = [
-      ...result.careers.map((r) => ({ ...r, rec_type: 'career' })),
-      ...result.courses.map((r) => ({ ...r, rec_type: 'course' })),
+      ...careers.map((r) => ({ ...r, rec_type: 'career' })),
+      ...courses.map((r) => ({ ...r, rec_type: 'course' })),
     ].map((r) => ({
       user_id: userId,
       rec_type: r.rec_type,
@@ -177,13 +195,10 @@ Deno.serve(async (req: Request) => {
     const courseDetail = new Map(catalog.courses.map((c) => [c.id, c]));
 
     return ok({
-      careers: result.careers.map((r) => ({ ...r, detail: careerDetail.get(r.target_id) })),
-      courses: result.courses.map((r) => ({ ...r, detail: courseDetail.get(r.target_id) })),
-      secondary_careers: result.secondaryCareers.map((s) => ({
-        detail: s.detail,
-        shared_letters: s.sharedLetters,
-        matched_reference: s.matchedReference,
-      })),
+      careers: careers.map((r) => ({ ...r, detail: careerDetail.get(r.target_id) })),
+      courses: courses.map((r) => ({ ...r, detail: courseDetail.get(r.target_id) })),
+      // Careers now follow the courses (above), so there is no separate interest-overlap list.
+      secondary_careers: [],
       degraded_mode: result.degradedMode,
       generated_at: generatedAt,
       rule_base_version: ruleBase.version,

@@ -10,8 +10,8 @@ const data = vi.hoisted(() => ({
   matchError: null,
 }));
 const download = vi.hoisted(() => ({ input: null, filename: null }));
-vi.mock('@/lib/counselorSummary', () => ({
-  createCounselorSummaryPdf: (input) => {
+vi.mock('@/lib/portfolioPdf', () => ({
+  createPortfolioPdf: (input) => {
     download.input = input;
     return {
       save: (filename) => {
@@ -19,6 +19,9 @@ vi.mock('@/lib/counselorSummary', () => ({
       },
     };
   },
+}));
+vi.mock('@/lib/portfolioAssets', () => ({
+  loadPortfolioAssets: async () => ({ nexusLogo: null, logos: {} }),
 }));
 vi.mock('@/hooks/useRecommendations', () => ({
   useRecommendations: () => ({
@@ -96,7 +99,10 @@ vi.mock('@/hooks/useSavedItems', () => ({
   }),
 }));
 vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ isAuthenticated: true, profile: { education_level: 'spm' } }),
+  useAuth: () => ({
+    isAuthenticated: true,
+    profile: { education_level: 'spm', full_name: 'Ahmad bin Ali', nickname: 'Ahmad' },
+  }),
 }));
 beforeEach(() => {
   download.input = null;
@@ -145,26 +151,20 @@ const show = () =>
     </MemoryRouter>
   );
 
-it('shows one recommendation category at a time and preserves each category page', () => {
+it('lists every recommendation in a category without paging', () => {
   show();
-  expect(screen.getAllByRole('article')).toHaveLength(4);
-  fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+  expect(screen.getAllByRole('article')).toHaveLength(6);
+  expect(screen.queryByRole('button', { name: 'Next page' })).not.toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Career 5' })).toBeInTheDocument();
-  expect(screen.queryByRole('heading', { name: 'Career 1' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('tab', { name: /Courses/i }));
   expect(screen.getByRole('heading', { name: 'Science degree' })).toBeInTheDocument();
   expect(screen.queryByRole('heading', { name: 'Career 5' })).not.toBeInTheDocument();
-  fireEvent.click(screen.getByRole('tab', { name: /Careers/i }));
-  expect(screen.getByRole('heading', { name: 'Career 5' })).toBeInTheDocument();
 });
-it('keeps exact unmet reasons available in each compact recommendation card', () => {
+it('shows exact reasons as a visible checklist on each card', () => {
   show();
   const card = screen.getAllByRole('article')[0];
-  const disclosure = within(card).getByText('Why this match').closest('details');
-  fireEvent.click(within(disclosure).getByText('Why this match'));
-  expect(disclosure.open).toBe(true);
-  expect(within(disclosure).getByText('Maths strength not met')).toBeVisible();
-  expect(within(disclosure).getByText('rule-1')).toBeInTheDocument();
+  expect(within(card).getByText('Why this match')).toBeVisible();
+  expect(within(card).getByText('Maths strength not met')).toBeVisible();
 });
 it('shows scholarship eligibility separately from career-match scoring', () => {
   show();
@@ -186,15 +186,36 @@ it('connects every destination tab to an existing panel through aria-controls', 
     expect(document.getElementById(tab.getAttribute('aria-controls'))).toBeInTheDocument();
   }
 });
-it('downloads the current results and all recommendation rows for the counselor', async () => {
+it('asks for a passport photo first, then makes the portfolio from the current results', async () => {
   show();
-  const button = screen.getByRole('button', { name: 'Download summary' });
-  expect(button).toBeEnabled();
-  fireEvent.click(button);
-  await waitFor(() => expect(download.filename).toBe('nexus-recommendations-summary.pdf'));
+  fireEvent.click(screen.getByRole('button', { name: 'Download portfolio' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Add your passport photo' });
+  expect(download.input).toBeNull();
+  // nothing is made until the student chooses to continue
+  await waitFor(() =>
+    expect(within(dialog).getByRole('button', { name: 'Continue without photo' })).toBeEnabled()
+  );
+  expect(within(dialog).getByRole('button', { name: 'Generate portfolio' })).toBeDisabled();
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Continue without photo' }));
+  await waitFor(() => expect(download.filename).toBe('Nexus Ahmad Portfolio.pdf'));
+  expect(download.input.photo).toBeNull();
   expect(download.input.riasec.holland_code).toBe('IAS');
   expect(download.input.careers).toHaveLength(6);
   expect(download.input.courses).toHaveLength(1);
   expect(download.input.academicGrades.MATH.spm_trial).toBe('A-');
-  expect(download.input.subjects[0].name).toBe('Mathematics');
+  expect(download.input.scholarships[0]).toMatchObject({
+    name: 'Student award',
+    satisfied: 3,
+    checkable: 4,
+  });
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+});
+
+it('lets the student cancel without making anything', async () => {
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'Download portfolio' }));
+  const dialog = await screen.findByRole('dialog');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  expect(download.input).toBeNull();
 });

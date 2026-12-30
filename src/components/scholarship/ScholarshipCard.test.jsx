@@ -34,7 +34,17 @@ it('bounds category previews and keeps a route to the full information', () => {
 });
 
 it('shows a concise checked-requirement count without claiming eligibility', () => {
-  show({ authenticated: true, match: { satisfied_count: 2, checkable_count: 4 } });
+  show({
+    authenticated: true,
+    match: {
+      satisfied_count: 2,
+      checkable_count: 4,
+      checklist: [
+        { criterion_type: 'citizenship', label: 'Malaysian citizen', status: 'satisfied' },
+      ],
+    },
+  });
+  expect(screen.getByText('Malaysian citizen')).toBeInTheDocument();
   expect(screen.getByText('2/4 checked requirements met')).toBeInTheDocument();
   expect(screen.queryByText(/you qualify/i)).not.toBeInTheDocument();
 });

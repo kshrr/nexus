@@ -11,6 +11,46 @@ const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
  * only the subject grades it finds are handed to the grade table for the
  * student to check before saving.
  */
+/**
+ * Phone photos and screenshots are often small or flat. Scaling the picture up and stretching its
+ * contrast makes the small print on a result slip far easier to read. Falls back to the original.
+ */
+async function prepareImage(file) {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(4000 / bitmap.width, Math.max(1, 2400 / bitmap.width));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+    const { data } = pixels;
+    const histogram = new Uint32Array(256);
+    for (let i = 0; i < data.length; i += 4) {
+      const grey = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+      data[i] = grey;
+      histogram[grey] += 1;
+    }
+    const total = data.length / 4;
+    let low = 0;
+    let high = 255;
+    for (let seen = 0; low < 255 && (seen += histogram[low]) < total * 0.02; low += 1);
+    for (let seen = 0; high > 0 && (seen += histogram[high]) < total * 0.02; high -= 1);
+    const range = Math.max(1, high - low);
+    for (let i = 0; i < data.length; i += 4) {
+      const value = Math.max(0, Math.min(255, ((data[i] - low) * 255) / range));
+      data[i] = data[i + 1] = data[i + 2] = value;
+    }
+    context.putImageData(pixels, 0, 0);
+    return canvas;
+  } catch {
+    return file;
+  }
+}
+
 async function recogniseInBrowser(file, onProgress) {
   const { createWorker } = await import('tesseract.js');
   const worker = await createWorker('eng', 1, {
@@ -19,7 +59,7 @@ async function recogniseInBrowser(file, onProgress) {
     },
   });
   try {
-    const { data } = await worker.recognize(file);
+    const { data } = await worker.recognize(await prepareImage(file));
     return data.text ?? '';
   } finally {
     await worker.terminate();
@@ -31,9 +71,15 @@ async function recogniseInBrowser(file, onProgress) {
  *   subjects: { code: string, name: string }[],
  *   onDetected: (results: { code: string, grade: string }[]) => void,
  *   recognise?: (file: File, onProgress: (p: number) => void) => Promise<string>,
+ *   examName?: string,
  * }} props
  */
-export function SpmResultUpload({ subjects, onDetected, recognise = recogniseInBrowser }) {
+export function SpmResultUpload({
+  subjects,
+  onDetected,
+  recognise = recogniseInBrowser,
+  examName = 'SPM',
+}) {
   const inputId = useId();
   const input = useRef(null);
   const [state, setState] = useState({ status: 'idle', progress: 0, found: 0, unread: [] });
@@ -103,7 +149,7 @@ export function SpmResultUpload({ subjects, onDetected, recognise = recogniseInB
       {state.status === 'done' && (
         <p role="status" className="mt-3 text-body-sm text-ink-700">
           {state.found
-            ? `Found ${state.found} ${state.found === 1 ? 'subject' : 'subjects'} and filled in your SPM grades below. Check every grade before saving.`
+            ? `Found ${state.found} ${state.found === 1 ? 'subject' : 'subjects'} and filled in your ${examName} grades below. Check every grade before saving.`
             : 'We couldn’t find any subject grades in that photo. Try a clearer, straight-on photo, or enter your grades below.'}
           {state.found > 0 &&
             state.unread?.length > 0 &&

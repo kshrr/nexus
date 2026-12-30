@@ -1,0 +1,37 @@
+# Rebuild the chat retrieval index on demand (scraper/knowledge.py).
+#
+# The scrapers already run the indexer after every scheduled run. Use this to
+# build the index the first time after migration 0047, or to pick up records an
+# admin published in the browser before the next scheduled run.
+#
+# SECRETS: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, GEMINI_API_KEY.
+name: knowledge-index
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: knowledge-index
+  cancel-in-progress: false
+jobs:
+  index:
+    if: github.event.repository.private == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scraper/requirements.txt
+      - name: Install scraper dependencies
+        run: python -m pip install -r scraper/requirements.txt
+      - name: Test the scraper
+        run: python -m pytest scraper/tests -q
+      - name: Index published records for chat retrieval
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python -m scraper.knowledge

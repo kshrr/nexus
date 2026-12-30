@@ -165,6 +165,29 @@ function safeDocuments(value) {
   });
 }
 
+/** Page sections from the crawler, trimmed to text only; anything malformed is dropped. */
+function safeSections(value) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter(
+      (section) =>
+        section &&
+        typeof section.title === 'string' &&
+        section.title.trim() &&
+        Array.isArray(section.items)
+    )
+    .map((section) => ({
+      key: typeof section.key === 'string' ? section.key : 'other',
+      title: section.title.trim().slice(0, 120),
+      items: section.items
+        .filter((item) => typeof item === 'string' && item.trim())
+        .map((item) => item.trim().slice(0, 600))
+        .slice(0, 60),
+    }))
+    .filter((section) => section.items.length > 0)
+    .slice(0, 20);
+}
+
 /**
  * One scholarship plus its eligibility criteria and the official requirement
  * PDFs it refers to (public read). Documents are optional: if they cannot be
@@ -174,6 +197,7 @@ export function useScholarship(id) {
   const [scholarship, setScholarship] = useState(null);
   const [criteria, setCriteria] = useState([]);
   const [documents, setDocuments] = useState([]);
+  const [sections, setSections] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -185,22 +209,28 @@ export function useScholarship(id) {
     setLoading(true);
     setError(null);
     try {
-      const [sRes, cRes, dRes] = await Promise.all([
+      const [sRes, cRes, dRes, secRes] = await Promise.all([
         supabase.from('scholarships').select('*').eq('id', id).maybeSingle(),
         supabase
           .from('scholarship_criteria')
           .select('id, criterion_type, operator, value, label, is_checkable')
           .eq('scholarship_id', id)
           .order('id'),
-        supabase
-          .rpc('scholarship_source_documents', { p_scholarship_id: id })
-          .then((res) => res, () => ({ data: [] })),
+        supabase.rpc('scholarship_source_documents', { p_scholarship_id: id }).then(
+          (res) => res,
+          () => ({ data: [] })
+        ),
+        supabase.rpc('scholarship_detail_sections', { p_scholarship_id: id }).then(
+          (res) => res,
+          () => ({ data: [] })
+        ),
       ]);
       if (sRes.error) throw sRes.error;
       if (cRes.error) throw cRes.error;
       setScholarship(sRes.data ?? null);
       setCriteria(cRes.data ?? []);
       setDocuments(dRes?.error ? [] : safeDocuments(dRes?.data));
+      setSections(secRes?.error ? [] : safeSections(secRes?.data));
     } catch (err) {
       setError(normaliseError(err));
     } finally {
@@ -212,5 +242,5 @@ export function useScholarship(id) {
     load();
   }, [load]);
 
-  return { scholarship, criteria, documents, loading, error, reload: load };
+  return { scholarship, criteria, documents, sections, loading, error, reload: load };
 }

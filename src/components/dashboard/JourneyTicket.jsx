@@ -47,39 +47,19 @@ export function JourneyTicket({ profile, user, riasec, loading, interestError })
             </div>
             <div>
               <dt>HEADING TOWARDS</dt>
-              <dd>
-                {profile?.career_goal?.trim() || 'Your possibilities'}
-                {!profile?.career_goal?.trim() && (
-                  <small>Your destination is yours to discover.</small>
-                )}
-              </dd>
+              <dd>{profile?.career_goal?.trim() || 'Your possibilities'}</dd>
             </div>
-          </dl>
-
-          <dl className="journey-ticket-details">
-            <div>
-              <dt>EDUCATION LEVEL</dt>
-              <dd>{level}</dd>
-            </div>
-            <div>
+            <div className="is-detail">
               <dt>TARGET INDUSTRY</dt>
               <dd>{industry}</dd>
             </div>
-            <div>
+            <div className="is-detail" aria-hidden="true" />
+            <div className="is-detail">
               <dt>JOURNEY STARTED</dt>
               <dd>{joined || 'Date not available'}</dd>
             </div>
           </dl>
         </div>
-
-        <footer className="journey-ticket-footer">
-          <span>
-            <i /> YOUR FUTURE. YOUR PATH. YOUR NEXUS.
-          </span>
-          <Link to="/profile">
-            Update passenger details <Icon name="arrowUpRight" className="h-3.5 w-3.5" />
-          </Link>
-        </footer>
       </div>
 
       <div className="journey-ticket-stub">
@@ -97,22 +77,16 @@ export function JourneyTicket({ profile, user, riasec, loading, interestError })
               ? 'Interest profile unavailable'
               : dimensions?.length
                 ? dimensions.join(' · ')
-                : 'Discover what makes you, you.'}
+                : 'Your code appears here after you take the interest test in Find your path.'}
         </p>
-        {!loading && !interestError && (
-          <Link
-            to={code ? '/find-your-path/results' : '/find-your-path/assessment'}
-            className="journey-ticket-result-link"
-          >
-            {code ? 'View my results' : 'Discover my interests'}
+        {/* Before the test there is nothing to open, so the stub only explains; the Your path card
+            below is the one way in to Find your path. */}
+        {!loading && !interestError && code && (
+          <Link to="/find-your-path/results" className="journey-ticket-result-link">
+            View my results
             <Icon name="arrowRight" className="h-3.5 w-3.5" />
           </Link>
         )}
-        <div className="journey-ticket-stamp" aria-hidden="true">
-          YOUR PATH.
-          <br />
-          YOUR PACE.
-        </div>
         <div className="journey-ticket-bars" aria-hidden="true" />
       </div>
     </article>

@@ -3,6 +3,46 @@ import { CAREER_ROUTES, PRE_UNIVERSITY, SOURCES, STATUS_LABELS } from '@/data/ca
 import { EDUCATION_LEVELS } from '@/types';
 import { buildCareerRouteMap, formatYears, hasCareerRoutes, ROUTE_ORDER } from './careerRoutes';
 
+/** Every career in the directory (migrations 0019, 0035 and 0043). */
+const PUBLISHED_CAREERS = [
+  'accountant',
+  'animator',
+  'architect',
+  'biomedical-scientist',
+  'chef',
+  'chemical-engineer',
+  'chemist',
+  'civil-engineer',
+  'cybersecurity-analyst',
+  'data-analyst',
+  'data-scientist',
+  'database-administrator',
+  'electrical-engineer',
+  'financial-analyst',
+  'food-technologist',
+  'graphic-designer',
+  'human-resources-officer',
+  'interior-designer',
+  'journalist',
+  'lawyer',
+  'marketing-manager',
+  'mechanical-engineer',
+  'medical-doctor',
+  'microbiologist',
+  'multimedia-designer',
+  'nurse',
+  'pharmacist',
+  'physiotherapist',
+  'psychologist',
+  'public-relations-officer',
+  'quantity-surveyor',
+  'secondary-school-teacher',
+  'software-engineer',
+  'software-tester',
+  'statistician',
+  'supply-chain-manager',
+].sort();
+
 describe('reviewed route data', () => {
   it('uses only known sources, all served over HTTPS', () => {
     for (const source of Object.values(SOURCES)) {
@@ -42,31 +82,8 @@ describe('reviewed route data', () => {
     }
   });
 
-  it('covers all twenty published careers', () => {
-    expect(Object.keys(CAREER_ROUTES).sort()).toEqual(
-      [
-        'accountant',
-        'architect',
-        'biomedical-scientist',
-        'chef',
-        'electrical-engineer',
-        'lawyer',
-        'mechanical-engineer',
-        'physiotherapist',
-        'psychologist',
-        'civil-engineer',
-        'cybersecurity-analyst',
-        'data-analyst',
-        'data-scientist',
-        'graphic-designer',
-        'medical-doctor',
-        'multimedia-designer',
-        'nurse',
-        'pharmacist',
-        'secondary-school-teacher',
-        'software-engineer',
-      ].sort()
-    );
+  it('covers every published career, with a route profile for each', () => {
+    expect(Object.keys(CAREER_ROUTES).sort()).toEqual(PUBLISHED_CAREERS);
   });
 });
 

@@ -2,14 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/useAuth';
 import { Button, Input } from '@/components/ui';
-import { cn } from '@/lib/cn';
-import {
-  validateEmail,
-  validateFullName,
-  validatePassword,
-  passwordChecklist,
-} from '@/lib/validation';
+import { validateEmail, validateFullName, validatePassword } from '@/lib/validation';
 import { PRIVACY_POLICY_VERSION } from '@/config/policy';
+import { PasswordChecklist } from '@/components/auth/PasswordChecklist';
 import { AuthLayout } from './AuthLayout';
 
 /**
@@ -117,16 +112,7 @@ export function Register() {
             error={errors.password}
             required
           />
-          <ul className="mt-2 space-y-1">
-            {passwordChecklist(form.password).map((rule) => (
-              <li
-                key={rule.label}
-                className={cn('text-body-sm', rule.met ? 'text-pine-700' : 'text-ink-500')}
-              >
-                <span aria-hidden="true">{rule.met ? '✓' : '○'}</span> {rule.label}
-              </li>
-            ))}
-          </ul>
+          <PasswordChecklist value={form.password} className="mt-2" />
         </div>
 
         <label className="flex items-start gap-2 text-body-sm text-ink-700">

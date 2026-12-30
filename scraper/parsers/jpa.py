@@ -44,7 +44,7 @@ from ..sanitise import clean_text, clean_url, parse_date
 BASE = "https://penajaan.jpa.gov.my"
 
 _CITIZEN = re.compile(r"warganegara\s+malaysia", re.I)
-_AGE = re.compile(r"umur\s+belum\s+mencapai\s+(\d{2})\s*tahun", re.I)
+_AGE = re.compile(r"umur\s+(?:belum\s+mencapai|tidak\s+melebihi)\s+(\d{2})\s*tahun", re.I)
 _INCOME = re.compile(r"\bB40\b|\bM40\b|pendapatan\s+(isi\s+rumah|keluarga)", re.I)
 
 
@@ -274,14 +274,14 @@ class JpaParser(BaseParser):
                 )
         return criteria
 
-    def _condition_lines(self, block: str, limit: int = 6) -> list[str]:
+    def _condition_lines(self, block: str, limit: int = 12) -> list[str]:
         """Split a conditions block into individual, readable requirements."""
         if not block:
             return []
         lines = [ln.strip(" ;.") for ln in block.split("\n")]
         out: list[str] = []
         for line in lines:
-            if len(line) < 25 or len(line) > 220:
+            if len(line) < 25 or len(line) > 300 or line.endswith(":") or line.startswith("*"):
                 continue
             # Already captured as a typed criterion above.
             if _CITIZEN.search(line) or _AGE.search(line):

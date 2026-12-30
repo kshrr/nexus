@@ -34,7 +34,7 @@ describe('breadcrumbs', () => {
       'href',
       '/find-your-path'
     );
-    expect(within(nav).getByText('Interest assessment')).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByText('RIASEC Interest assessment')).toHaveAttribute('aria-current', 'page');
   });
 
   it('uses the name a detail page gives itself', () => {

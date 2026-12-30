@@ -12,6 +12,7 @@ from .search import canonicalise_url
 from .sources import parser_for_url
 from .sanitise import clean_text,parse_date
 from .parsers.keywords import match_levels,match_fields
+from .parsers.sections import extract_sections
 from .db import identity_hash
 
 PROGRAMME=re.compile(r'scholarship|biasiswa|sponsorship|bursary|penajaan',re.I)
@@ -48,6 +49,10 @@ def _heading_section(scope,label_pattern):
                 if getattr(sibling,'name',None) and re.match('^h[1-6]$',sibling.name): break
                 if hasattr(sibling,'get_text'): output.append(sibling.get_text(' ',strip=True))
     return '\n'.join(output)
+
+def _sections(scope):
+    try: return extract_sections(scope)
+    except Exception: return []  # content extras must never block the core record
 
 def _generic(scope,url,organisation,now,lead):
     heading=scope.find(re.compile('^h[1-3]$'))
@@ -88,7 +93,7 @@ def _generic(scope,url,organisation,now,lead):
     if flags: reasons.extend(flags)
     key=scope.get('id') or re.sub(r'\s+',' ',name.strip().casefold()) or 'unresolved-page'
     identity=hashlib.sha256((url+'|'+key).encode()).hexdigest()
-    record={'name':name,'provider':provider,'description':description,'funding_amount':funding.group(1).strip() if funding else None,'education_levels':levels,'field_of_study':fields,'deadline':deadline.isoformat() if deadline else None,'application_link':application,'status':status,'source_url':url}
+    record={'name':name,'provider':provider,'description':description,'funding_amount':funding.group(1).strip() if funding else None,'education_levels':levels,'field_of_study':fields,'deadline':deadline.isoformat() if deadline else None,'application_link':application,'status':status,'source_url':url,'detail_sections':_sections(scope)}
     evidence={'official_source':official,'extracted_at':now.isoformat(),'source_url':url,'fields':{}}
     for field,value in [('name',name),('provider',provider),('education_levels',eligibility),('deadline','; '.join(deadline_evidence)),('status',text[:3000])]:
         evidence['fields'][field]={'text':value,'source_url':url}

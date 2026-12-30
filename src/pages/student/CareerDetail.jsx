@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link, useLocation, useParams } from 'react-router-dom';
-import { Icon, Skeleton } from '@/components/ui';
+import { Link, useParams } from 'react-router-dom';
+import { Badge, Icon, Skeleton } from '@/components/ui';
 import { ErrorState } from '@/components/feedback';
 import { useBreadcrumbLabel } from '@/components/layout/breadcrumbContext';
-import { CareerRouteMap } from '@/components/career/CareerRouteMap';
-import { buildCareerJourney, buildCareerRouteMap } from '@/lib/careerRoutes';
+import { Breadcrumbs } from '@/components/layout/Breadcrumbs';
+import { CareerRoadmap } from '@/components/career/CareerRoadmap';
+import { buildCareerRouteMap } from '@/lib/careerRoutes';
 import { FitExplanation } from '@/components/career/FitExplanation';
 import { CareerSources } from '@/components/career/CareerSources';
 import { careerThemeStyle } from '@/components/career/careerThemes';
@@ -12,11 +13,17 @@ import { useCareer } from '@/hooks/useCareers';
 import { useRiasecResult } from '@/hooks/useRiasec';
 import { useSubjectStrengths } from '@/hooks/useSubjectStrengths';
 import { useSavedItems } from '@/hooks/useSavedItems';
+import { SaveButton } from '@/components/saved/SaveButton';
 import { useAuth } from '@/context/useAuth';
 import { buildCareerFit } from '@/lib/careerFit';
 import { normaliseCareerEvidence, getSectionReview } from '@/lib/careerEvidence';
-import { EDUCATION_LEVELS, EDUCATION_LEVEL_LABELS, RIASEC_DIMENSIONS } from '@/types';
+import { EDUCATION_LEVEL_LABELS, RIASEC_DIMENSIONS } from '@/types';
+import '@fontsource/barlow/400.css';
+import '@fontsource/barlow/500.css';
+import '@fontsource/barlow/600.css';
+import '@fontsource/barlow/700.css';
 import '@/styles/rail-careers.css';
+import '@/styles/course-catalogue.css';
 import '@/styles/career-detail.css';
 
 const SUBJECT_LABELS = {
@@ -58,100 +65,51 @@ const SOURCE_SECTIONS = {
   study_options: 'Study route',
 };
 
-function SavePathway({ saved, careerId }) {
-  const [error, setError] = useState(null);
-  const [saving, setSaving] = useState(false);
-  async function toggle() {
-    setSaving(true);
-    setError(null);
-    try {
-      const response = await saved.toggle('career', careerId);
-      setError(response?.error ?? null);
-    } catch (err) {
-      setError({ message: err.message || 'Could not save this pathway.' });
-    } finally {
-      setSaving(false);
-    }
-  }
+function Chips({ items, tone }) {
   return (
-    <div>
-      <button
-        className="career-action"
-        type="button"
-        disabled={saved.loading || saving}
-        onClick={toggle}
-        aria-pressed={saved.isSaved('career', careerId)}
-      >
-        <Icon name="bookmark" />
-        {saving ? 'Saving…' : saved.isSaved('career', careerId) ? 'Saved pathway' : 'Save pathway'}
-      </button>
-      {error && (
-        <p className="career-limitation" role="alert">
-          {error.message}
-        </p>
-      )}
-    </div>
-  );
-}
-
-function Chips({ items }) {
-  return (
-    <ul className="cv2-chips">
+    <ul className="course-req-chips">
       {items.map((item) => (
-        <li key={item}>{item}</li>
+        <li key={item} className={`course-req-chip is-${tone}`}>
+          {item}
+        </li>
       ))}
     </ul>
   );
 }
 
-function RailCard({ title, children }) {
+function InfoCard({ title, wide, children, id }) {
   return (
-    <section className="cv2-card">
-      <h2>{title}</h2>
+    <section
+      className={`course-information-card${wide ? ' career-wide' : ''}`}
+      aria-labelledby={id}
+    >
+      <h2 id={id} className="career-card-title">
+        {title}
+      </h2>
       {children}
     </section>
   );
 }
 
-function JourneyStage({ number, stage, subjects }) {
+/** Same layout as the page, so nothing jumps when the career arrives. */
+function DetailSkeleton() {
   return (
-    <li className="cv2-stage">
-      <span className="cv2-stage-dot" aria-hidden="true" />
-      <article className="cv2-stage-card">
-        <p className="cv2-stage-step">
-          Stage {number} · {stage.step}
-        </p>
-        <div className="cv2-stage-head">
-          <h3>{stage.title}</h3>
-          {stage.duration && <span className="cv2-pill">{stage.duration}</span>}
+    <div className="course-design course-detail-page" aria-busy="true">
+      <div className="course-shell">
+        <Skeleton variant="card" className="mt-6 !h-9 !w-40 !rounded-full" />
+        <Skeleton variant="card" className="mt-4 !h-72 !rounded-[28px]" />
+        <div className="course-detail-grid">
+          <Skeleton variant="card" className="career-wide !h-[520px] !rounded-[24px]" />
+          <Skeleton variant="card" className="!h-44 !rounded-[24px]" />
+          <Skeleton variant="card" className="!h-44 !rounded-[24px]" />
         </div>
-        {stage.id === 'school' && subjects.length > 0 && (
-          <>
-            <p className="cv2-stage-label">Focus on</p>
-            <Chips items={subjects} />
-          </>
-        )}
-        {stage.options && (
-          <ul className="cv2-options">
-            {stage.options.map((option) => (
-              <li key={option.id} data-status={option.status}>
-                <strong>{option.label}</strong>
-                <span>
-                  {option.duration} · {option.statusLabel}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {stage.summary && <p className="cv2-stage-summary">{stage.summary}</p>}
-      </article>
-    </li>
+      </div>
+    </div>
   );
 }
 
 export function CareerDetail() {
   const { id } = useParams();
-  const location = useLocation();
   const { isAuthenticated, profile } = useAuth();
   const [selectedLevel, setSelectedLevel] = useState('');
   const educationLevel = selectedLevel || profile?.education_level || null;
@@ -160,31 +118,29 @@ export function CareerDetail() {
   const { result: riasec, loading: loadingRiasec } = useRiasecResult();
   const { strengths, loading: loadingStrengths } = useSubjectStrengths();
   const saved = useSavedItems('career');
-  if (loading)
-    return (
-      <div className="rail-career-page career-v2">
-        <Skeleton variant="text" lines={3} />
-        <Skeleton variant="card" />
-      </div>
-    );
+  if (loading) return <DetailSkeleton />;
   if (error)
     return (
-      <div className="rail-career-page career-v2">
-        <ErrorState
-          title="We couldn’t load this career pathway"
-          message={error.message}
-          onRetry={reload}
-        />
+      <div className="course-design course-detail-page">
+        <div className="course-shell mt-8">
+          <ErrorState
+            title="We couldn’t load this career pathway"
+            message={error.message}
+            onRetry={reload}
+          />
+        </div>
       </div>
     );
   if (!career)
     return (
-      <div className="rail-career-page career-empty">
-        <h1>We can’t find that career</h1>
-        <p>It may be archived or the link may be incorrect.</p>
-        <Link className="career-action" to="/careers">
-          Browse careers
-        </Link>
+      <div className="course-design course-detail-page">
+        <div className="course-shell career-detail-missing">
+          <h1>We can’t find that career</h1>
+          <p>It may be archived or the link may be incorrect.</p>
+          <Link className="course-primary-button" to="/careers">
+            Browse careers
+          </Link>
+        </div>
       </div>
     );
 
@@ -198,160 +154,107 @@ export function CareerDetail() {
     : [];
   const level = EDUCATION_LEVEL_LABELS[educationLevel];
   const fit = buildCareerFit(career, riasec, strengths);
-  const journey = buildCareerJourney(career.slug);
-  const routeMap = buildCareerRouteMap(career.slug, educationLevel);
-  const stageCount = journey ? journey.length + 1 : 0;
+  // Visitors who have not told us their level see the route for SPM leavers.
+  const roadmapLevel = educationLevel ?? 'spm';
+  const routeMap = buildCareerRouteMap(career.slug, roadmapLevel);
+  const both = skills.length > 0 && subjects.length > 0;
 
   return (
-    <div className="rail-career-page career-v2" style={careerThemeStyle(career.field)}>
-      <div className="cv2-layout">
-        <div className="cv2-main">
-          <header className="cv2-hero">
-            <div className="cv2-hero-text">
-              <span className="career-theme-label">
-                <i aria-hidden="true" />
-                {career.field}
-              </span>
-              <h1>
-                {career.name} <span>Pathway</span>
-              </h1>
-              {overview ? (
-                <p className="cv2-lead">{career.description}</p>
-              ) : (
-                <p className="career-review-note">
-                  Content review pending. This record is not reviewed professional guidance.
-                </p>
-              )}
-              <div className="cv2-actions">
-                {isAuthenticated ? (
-                  <SavePathway key={career.id} saved={saved} careerId={career.id} />
-                ) : (
-                  <Link className="career-action" to="/login" state={{ from: location }}>
-                    <Icon name="bookmark" />
-                    Sign in to save pathway
-                  </Link>
-                )}
-                <a className="career-action career-action-secondary" href="#career-roadmap">
-                  View roadmap <Icon name="arrowRight" />
-                </a>
-              </div>
-            </div>
-            <div className="cv2-hero-art" aria-hidden="true">
-              <Icon name={FIELD_ICONS[career.field] ?? 'career'} />
-            </div>
-          </header>
+    <div
+      className="course-design course-detail-page career-page"
+      style={careerThemeStyle(career.field)}
+    >
+      <div className="course-shell">
+        <Link to="/careers" className="course-back-link">
+          ← Back to careers
+        </Link>
+        <header className="course-detail-hero career-hero">
+          <Breadcrumbs tone="light" />
+          <div className="career-detail-icon" aria-hidden="true">
+            <Icon name={FIELD_ICONS[career.field] ?? 'career'} />
+          </div>
+          <Badge className="course-field-tag">
+            <i className="career-field-dot" aria-hidden="true" />
+            {career.field}
+          </Badge>
+          <h1>{career.name}</h1>
+          {overview ? (
+            <p className="career-detail-lead">{career.description}</p>
+          ) : (
+            <p className="career-detail-lead">
+              Content review pending. This record is not reviewed professional guidance.
+            </p>
+          )}
+          <div className="career-detail-actions">
+            <a className="career-ghost-button" href="#career-roadmap">
+              View roadmap <Icon name="arrowRight" className="h-4 w-4" />
+            </a>
+            <SaveButton key={career.id} type="career" id={career.id} saved={saved} noun="career" />
+          </div>
+        </header>
 
-          {!!evidence.limitations.length && (
-            <aside className="career-guidance-notice" aria-label="Source limitations">
-              {evidence.limitations.map((note) => (
-                <p key={note}>{note}</p>
-              ))}
-            </aside>
+        {!!evidence.limitations.length && (
+          <aside className="career-detail-notice" aria-label="Source limitations">
+            {evidence.limitations.map((note) => (
+              <p key={note}>{note}</p>
+            ))}
+          </aside>
+        )}
+
+        <div className="course-detail-grid">
+          {isAuthenticated && !loadingRiasec && !loadingStrengths && (
+            <div className="career-wide career-fit">
+              <FitExplanation fit={fit} hasRiasec={Boolean(riasec)} />
+            </div>
           )}
 
-          <section id="career-roadmap" className="cv2-roadmap" aria-labelledby="roadmap-heading">
-            <div className="cv2-section-head">
-              <h2 id="roadmap-heading">Career journey roadmap</h2>
-              {journey && <span className="cv2-pill">{stageCount} stages</span>}
-            </div>
-            {journey ? (
-              <ol className="cv2-timeline">
-                {journey.map((stage, index) => (
-                  <JourneyStage
-                    key={stage.id}
-                    number={index + 1}
-                    stage={stage}
-                    subjects={subjects}
-                  />
-                ))}
-                <li className="cv2-stage cv2-stage-final">
-                  <span className="cv2-stage-dot" aria-hidden="true" />
-                  <article className="cv2-stage-card">
-                    <p className="cv2-stage-step">Stage {stageCount} · Your career</p>
-                    <h3>{career.name}</h3>
-                    {duties.length > 0 && (
-                      <>
-                        <p className="cv2-stage-label">What you’ll do</p>
-                        <ul className="cv2-duties">
-                          {duties.map((duty) => (
-                            <li key={duty}>{duty}</li>
-                          ))}
-                        </ul>
-                      </>
-                    )}
-                  </article>
-                </li>
-              </ol>
-            ) : (
-              <div className="career-empty">
-                <h3>Roadmap coming soon</h3>
-                <p>Reviewed routes for this career have not been added yet.</p>
-              </div>
-            )}
-          </section>
-
-          <section id="career-pathway" className="cv2-planner" aria-labelledby="pathway-heading">
-            <h2 id="pathway-heading">Plan from where you are now</h2>
-            <div className="cv2-planner-row">
-              <div className="career-level-picker">
-                <label htmlFor="career-starting-level">Starting education level</label>
-                <select
-                  id="career-starting-level"
-                  value={educationLevel ?? ''}
-                  onChange={(event) => setSelectedLevel(event.target.value)}
-                >
-                  <option value="">Choose a starting level</option>
-                  {EDUCATION_LEVELS.map((item) => (
-                    <option key={item} value={item}>
-                      {EDUCATION_LEVEL_LABELS[item]}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {routeMap && (
-                <p className="cv2-route-count">
-                  <strong>{routeMap.routes.length}</strong>
-                  <span>
-                    {routeMap.routes.length === 1 ? 'route to follow' : 'routes to compare'}
-                  </span>
-                </p>
-              )}
-            </div>
-            {!level ? (
-              <p className="cv2-hint">
-                Choose your current education level to compare the routes from there.
+          {routeMap ? (
+            <CareerRoadmap
+              key={`${career.slug}-${roadmapLevel}`}
+              map={routeMap}
+              careerName={career.name}
+              duties={duties}
+              courses={courses}
+              level={roadmapLevel}
+              onLevelChange={setSelectedLevel}
+            />
+          ) : (
+            <InfoCard title="Roadmap coming soon" wide id="roadmap-heading">
+              <p id="career-roadmap" className="career-footnote">
+                Reviewed routes for this career have not been added yet.
               </p>
-            ) : routeMap ? (
-              <CareerRouteMap
-                key={`${career.slug}-${educationLevel}`}
-                map={routeMap}
-                careerName={career.name}
-                courses={courses}
-              />
-            ) : (
-              <p className="cv2-hint">Reviewed routes for this career have not been added yet.</p>
-            )}
-            <p className="cv2-footnote">
-              A planning aid: admission, credit transfer and registration are decided by each
-              institution and professional body.
-            </p>
-          </section>
+            </InfoCard>
+          )}
 
-          <section className="cv2-study" aria-labelledby="study-heading">
-            <div className="cv2-section-head">
+          {skills.length > 0 && (
+            <InfoCard title="Essential skills" wide={!both} id="skills-heading">
+              <Chips items={skills} tone="english" />
+            </InfoCard>
+          )}
+          {subjects.length > 0 && (
+            <InfoCard title="Useful SPM subjects" wide={!both} id="subjects-heading">
+              <Chips items={subjects} tone="subject" />
+              <p className="career-footnote">
+                Useful preparation, not programme entry requirements.
+              </p>
+            </InfoCard>
+          )}
+
+          <section className="career-wide career-study" aria-labelledby="study-heading">
+            <div className="career-section-head">
               <h2 id="study-heading">Courses and scholarships</h2>
-              {level && <span className="cv2-pill">Sorted for {level}</span>}
+              {level && <span className="career-pill">Sorted for {level}</span>}
             </div>
-            <div className="cv2-study-grid">
-              <div className="cv2-card">
-                <h3>Related courses</h3>
+            <div className="career-study-grid">
+              <div className="course-information-card">
+                <h3 className="career-card-title">Related courses</h3>
                 {courses.length ? (
                   <>
-                    <p className="cv2-footnote">
+                    <p className="career-footnote">
                       {courses.length} matching {courses.length === 1 ? 'course' : 'courses'} in the
                       Nexus catalogue
                     </p>
-                    <ul className="cv2-links">
+                    <ul className="career-links">
                       {courses.slice(0, MAX_COURSES).map((course) => (
                         <li key={course.id}>
                           <Link to={'/courses/' + course.id}>
@@ -366,16 +269,16 @@ export function CareerDetail() {
                     </ul>
                   </>
                 ) : (
-                  <p className="cv2-footnote">No matching courses in the catalogue yet.</p>
+                  <p className="career-footnote">No matching courses in the catalogue yet.</p>
                 )}
                 <Link className="career-text-link" to="/courses">
                   Browse all courses →
                 </Link>
               </div>
-              <div className="cv2-card">
-                <h3>Scholarships to look at</h3>
+              <div className="course-information-card">
+                <h3 className="career-card-title">Scholarships to look at</h3>
                 {scholarships.length ? (
-                  <ul className="cv2-links">
+                  <ul className="career-links">
                     {scholarships.slice(0, MAX_SCHOLARSHIPS).map((item) => (
                       <li key={item.id}>
                         <Link to={'/scholarships/' + item.id}>
@@ -389,91 +292,72 @@ export function CareerDetail() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="cv2-footnote">No related scholarships open right now.</p>
+                  <p className="career-footnote">No related scholarships open right now.</p>
                 )}
                 <Link className="career-text-link" to="/scholarships">
                   Browse all scholarships →
                 </Link>
               </div>
             </div>
-            <p className="cv2-footnote">
+            <p className="career-footnote">
               Matched by study field. Check each provider for entry and eligibility rules.
             </p>
           </section>
         </div>
 
-        <aside className="cv2-rail" aria-label="Career summary">
-          {skills.length > 0 && (
-            <RailCard title="Essential skills">
-              <Chips items={skills} />
-            </RailCard>
-          )}
-          {subjects.length > 0 && (
-            <RailCard title="Useful SPM subjects">
-              <Chips items={subjects} />
-              <p className="cv2-footnote">Useful preparation, not programme entry requirements.</p>
-            </RailCard>
-          )}
-          {isAuthenticated && !loadingRiasec && !loadingStrengths && (
-            <div className="cv2-fit">
-              <FitExplanation fit={fit} hasRiasec={Boolean(riasec)} />
-            </div>
-          )}
-        </aside>
+        <details className="course-information-card career-sources-card">
+          <summary>Sources and how this was checked</summary>
+          <div className="career-sources-body">
+            {Object.entries(SOURCE_SECTIONS).map(([section, label]) => {
+              const review = getSectionReview(career, section);
+              return review ? (
+                <div key={section} className="career-source-group">
+                  <h3>{label}</h3>
+                  <CareerSources review={review} sectionLabel={label} />
+                </div>
+              ) : null;
+            })}
+            {evidence.references.length > 0 && (
+              <>
+                <h3>Interest references</h3>
+                <p className="career-footnote">
+                  O*NET is used only for occupational RIASEC interest codes. These U.S. reference
+                  occupations help you explore interests; Malaysian sources guide the career content
+                  and education pathway.
+                </p>
+                <ul className="career-references">
+                  {evidence.references.map((ref) => (
+                    <li key={ref.reference_id}>
+                      <strong>{ref.name}</strong>
+                      <span>
+                        {[...ref.interest_code]
+                          .map((letter) => `${letter} · ${RIASEC_DIMENSIONS[letter]}`)
+                          .join(', ')}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <CareerSources
+                  review={getSectionReview(career, 'interests')}
+                  sectionLabel="Occupational interests"
+                />
+                <p className="career-footnote">
+                  Occupational RIASEC interest codes are from O*NET OnLine, National Center for
+                  O*NET Development.{' '}
+                  <a
+                    href="https://www.onetonline.org/help/license"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    O*NET attribution and licence ↗
+                  </a>{' '}
+                  No endorsement or Malaysian eligibility is implied.
+                </p>
+              </>
+            )}
+          </div>
+        </details>
       </div>
-
-      <details className="cv2-sources">
-        <summary>Sources and how this was checked</summary>
-        <div className="cv2-sources-body">
-          {Object.entries(SOURCE_SECTIONS).map(([section, label]) => {
-            const review = getSectionReview(career, section);
-            return review ? (
-              <div key={section} className="cv2-source-group">
-                <h3>{label}</h3>
-                <CareerSources review={review} sectionLabel={label} />
-              </div>
-            ) : null;
-          })}
-          {evidence.references.length > 0 && (
-            <>
-              <h3>Interest references</h3>
-              <p className="cv2-footnote">
-                O*NET is used only for occupational RIASEC interest codes. These U.S. reference
-                occupations help you explore interests; Malaysian sources guide the career content
-                and education pathway.
-              </p>
-              <ul className="cv2-references">
-                {evidence.references.map((ref) => (
-                  <li key={ref.reference_id}>
-                    <strong>{ref.name}</strong>
-                    <span>
-                      {[...ref.interest_code]
-                        .map((letter) => `${letter} · ${RIASEC_DIMENSIONS[letter]}`)
-                        .join(', ')}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <CareerSources
-                review={getSectionReview(career, 'interests')}
-                sectionLabel="Occupational interests"
-              />
-              <p className="cv2-footnote">
-                Occupational RIASEC interest codes are from O*NET OnLine, National Center for O*NET
-                Development.{' '}
-                <a
-                  href="https://www.onetonline.org/help/license"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  O*NET attribution and licence ↗
-                </a>{' '}
-                No endorsement or Malaysian eligibility is implied.
-              </p>
-            </>
-          )}
-        </div>
-      </details>
     </div>
   );
 }

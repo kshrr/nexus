@@ -1,4 +1,6 @@
-import { Outlet, useLocation } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/context/useAuth';
 import { PublicHeader } from './PublicHeader';
 import { Footer } from './Footer';
 import { Breadcrumbs } from './Breadcrumbs';
@@ -19,9 +21,18 @@ const AUTH_PATHS = new Set(['/login', '/register', '/verify', '/reset-password']
  */
 export function PublicLayout() {
   const { pathname } = useLocation();
+  const { recoveryMode } = useAuth();
+  const navigate = useNavigate();
+  // A reset email that lands on any other page (the project's Site URL, for example) still opens
+  // the new-password form: the recovery session is already active.
+  useEffect(() => {
+    if (recoveryMode && pathname !== '/reset-password') {
+      navigate('/reset-password', { replace: true });
+    }
+  }, [recoveryMode, pathname, navigate]);
   return (
     <div
-      className={`nexus-public-page flex min-h-screen flex-col bg-surface${pathname === '/' || pathname === '/courses' || pathname.startsWith('/courses/') || AUTH_PATHS.has(pathname) ? ' station-page' : ''}${pathname === '/careers' || pathname.startsWith('/careers/') ? ' career-public-page' : ''}`}
+      className={`nexus-public-page flex min-h-screen flex-col bg-surface${pathname === '/' || pathname === '/courses' || pathname === '/careers' || pathname.startsWith('/scholarships') || pathname.startsWith('/courses/') || pathname.startsWith('/careers/') || AUTH_PATHS.has(pathname) ? ' station-page' : ''}${pathname === '/courses' || pathname === '/careers' || pathname === '/scholarships' || pathname === '/' ? ' course-hero-page' : ''}`}
     >
       <a
         href="#main"
@@ -30,7 +41,9 @@ export function PublicLayout() {
         Skip to content
       </a>
       <PublicHeader />
-      {!pathname.startsWith('/courses') && <Breadcrumbs />}
+      {!pathname.startsWith('/courses') &&
+        !pathname.startsWith('/careers') &&
+        !pathname.startsWith('/scholarships') && <Breadcrumbs />}
       <main id="main" className="flex-1">
         <Outlet />
       </main>

@@ -4,6 +4,7 @@ import { config } from '@/config/env';
 import { normaliseError } from '@/lib/api';
 import { useAuth } from '@/context/useAuth';
 import { filterOutput } from '@/lib/chatSafety';
+import { displayName } from '@/lib/format';
 
 /**
  * Chatbot state (FR12, architecture.md §12).
@@ -247,7 +248,7 @@ export function useChatContextSummary() {
       ]);
       if (!alive) return;
       setSummary({
-        firstName: (profile?.full_name ?? '').trim().split(/\s+/)[0] || null,
+        firstName: displayName(profile) || null,
         educationLevel: profile?.education_level ?? null,
         careerGoal: profile?.career_goal ?? null,
         targetIndustry: profile?.target_industry ?? null,
